@@ -146,6 +146,20 @@ letter-spacing:.04em;color:#ffd0d0;text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:
 width:100%;max-width:420px}
 .panel .txt{margin:0 0 18px;font-size:16px;line-height:1.5}
 .panel .botones{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------- aviso a pantalla completa al pausarse por inactividad ---------- */
+#pausa{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+padding:24px;background:rgba(10,9,14,.88);backdrop-filter:blur(6px)}
+#pausa .caja{max-width:430px;width:100%;text-align:center;background:var(--sup);
+border:1px solid var(--linea);border-radius:16px;padding:30px 26px;
+box-shadow:0 18px 50px rgba(0,0,0,.55)}
+#pausa .icono{width:54px;height:54px;margin:0 auto 16px;border-radius:50%;
+background:rgba(245,196,81,.16);border:1px solid rgba(245,196,81,.45);
+color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
+#pausa h2{margin:0 0 10px;font-size:20px}
+#pausa p{margin:0 0 22px;color:var(--tenue);font-size:14px;line-height:1.6}
+#pausa p b{color:var(--texto)}
+#pausa button{width:100%;padding:14px}
 </style>
 <link rel="manifest" href="/movistar/manifest.webmanifest">
 <meta name="theme-color" content="#019df4">
@@ -164,6 +178,16 @@ width:100%;max-width:420px}
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
 </div>
 </header>
+
+<div id="pausa" hidden>
+<div class="caja">
+<div class="icono">&#9208;</div>
+<h2>En pausa por inactividad</h2>
+<p>Dejó de actualizarse a las <b id="pausa-hora">--:--</b>, porque nadie tocó la pantalla
+en <b id="pausa-min">30</b> minutos.<br>Lo que ves puede estar anticuado.</p>
+<button id="pausa-boton">Reanudar</button>
+</div>
+</div>
 
 <div class="alerta" id="alerta" hidden>
 <div class="icono">!</div>
@@ -204,10 +228,15 @@ const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHoAAAB4CAYAAAA9kebv
 CADA_MIRADA: cada cuanto se pregunta al servidor si algo ha cambiado.
 Es una llamada minuscula (solo trae un numero de version), asi que
 bajarla es barato y hace que los demas vean tus cambios mucho antes. */
-const VERSION = '2026-09-07a';
-const CADA_MIRADA = 3000;
+const VERSION = '2026-09-22a';
+const CADA_MIRADA = 10000;
 const CADA_TICKETS = 60000; // releer la pestaña Tickets por si has pegado altas nuevas
 const ESPERA_MAX = 15000;   // si el servidor no contesta en 15s, se avisa (antes eran 30)
+/* Una pestana olvidada abierta sigue preguntando al servidor para siempre.
+   Entre varias saturan el Apps Script: se forma cola, las respuestas tardan
+   15s o mas y sale "Sin conexion" aunque el servidor este perfecto.
+   Si nadie toca la web en este tiempo, se para todo y se avisa en grande. */
+const INACTIVIDAD_MAX = 30 * 60 * 1000;
 
 let sims = [];
 let ver = '';
@@ -616,6 +645,7 @@ async function cargar(completo) {
 /* antes, si llegaba una peticion mientras habia otra en marcha, se tiraba a
 la basura y podias quedarte hasta un minuto sin ver los cambios. Ahora se
 queda apuntada y se lanza en cuanto termina la anterior. */
+if (pausado) return;
 if (ocupado) { colaPendiente = true; colaCompleto = colaCompleto || !!completo; return; }
 ocupado = true;
 if (primera) { vivo(true, 'Conectando…'); decir('Leyendo la pestaña Tickets…'); }
@@ -683,7 +713,7 @@ vivo(false, texto);
 
 /* la mirada barata: solo trae un numero de version */
 async function mirar() {
-if (document.hidden || ocupado) return;
+if (pausado || document.hidden || ocupado) return;
 try {
 const r = await llamar({ fn: 'ver' }, ESPERA_MAX);
 if (!r || !r.ok) { tropiezo('El servidor no responde bien'); return; }
@@ -695,15 +725,56 @@ tropiezo();
 }
 }
 
+/* ---------- pausa por inactividad ----------
+Mientras alguien use la web, todo sigue igual. En cuanto pasan
+INACTIVIDAD_MAX sin tocarla, se cortan las llamadas al servidor y sale un
+aviso tapando la pantalla, para que nadie se crea al dia mirando datos
+viejos. Volver a la pestaña NO reanuda solo: hay que pulsar el boton, que
+es justo lo que hace que uno se entere de que estaba parada. */
+let pausado = false;
+let ultimoToque = Date.now();
+
+function toque() { ultimoToque = Date.now(); }
+['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (ev) {
+window.addEventListener(ev, toque, { passive: true });
+});
+
+function pausar() {
+if (pausado) return;
+pausado = true;
+const d = new Date();
+$('pausa-hora').textContent =
+('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+$('pausa-min').textContent = Math.round(INACTIVIDAD_MAX / 60000);
+$('pausa').hidden = false;
+vivo(false, 'En pausa');
+}
+
+function reanudar() {
+if (!pausado) return;
+pausado = false;
+ultimoToque = Date.now();
+fallos = 0;
+$('pausa').hidden = true;
+vivo(true, 'Conectando…');
+mirar();
+cargar(true);
+}
+
+$('pausa-boton').addEventListener('click', reanudar);
+setInterval(function () {
+if (!pausado && Date.now() - ultimoToque > INACTIVIDAD_MAX) pausar();
+}, 30000);
+
 setInterval(mirar, CADA_MIRADA);
 setInterval(function () { if (!document.hidden) cargar(true); }, CADA_TICKETS);
 /* al volver a la pestaña, los navegadores frenan los temporizadores:
 se refresca a mano nada mas volver, y tambien al mover el raton por encima */
 document.addEventListener('visibilitychange', function () {
-if (!document.hidden) { mirar(); cargar(true); }
+if (!document.hidden && !pausado) { mirar(); cargar(true); }
 });
-window.addEventListener('focus', function () { mirar(); });
-window.addEventListener('online', function () { cargar(true); });
+window.addEventListener('focus', function () { if (!pausado) mirar(); });
+window.addEventListener('online', function () { if (!pausado) cargar(true); });
 
 cargar(true);
 </script>
