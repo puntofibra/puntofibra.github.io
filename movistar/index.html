@@ -786,5 +786,78 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<!-- Check de verificación por tarjeta (se guarda en este dispositivo) -->
+<style>
+.sim .verif{position:absolute;top:12px;right:12px;z-index:5;width:30px;height:30px;border-radius:8px;
+  border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.15);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,transform .1s;
+  -webkit-tap-highlight-color:transparent}
+.sim .verif:hover{background:rgba(255,255,255,.3)}
+.sim .verif:active{transform:scale(.9)}
+.sim .verif svg{width:20px;height:20px;opacity:0;transition:opacity .15s}
+.sim .verif.on{background:#22c55e;border-color:#fff;box-shadow:0 0 0 3px rgba(34,197,94,.35)}
+.sim .verif.on svg{opacity:1}
+</style>
+<script>
+(function () {
+  var CLAVE = 'movistar_verificadas';
+  var marcadas = {};
+  try { marcadas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { marcadas = {}; }
+  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(marcadas)); } catch (e) {} }
+  var ICONO = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function idDe(sim) {
+    var v = sim.querySelector('.dato.icc .valor') || sim.querySelector('.dato.tel .valor');
+    return v ? v.textContent.trim() : '';
+  }
+  function pintar(btn, on) {
+    btn.classList.toggle('on', on);
+    btn.title = on ? 'Verificada (pulsa para quitar)' : 'Marcar como verificada';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function poner(sim) {
+    var id = idDe(sim);
+    if (!id) return;
+    var btn = sim.querySelector(':scope > .verif');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'verif';
+      btn.innerHTML = ICONO;
+      sim.appendChild(btn);
+    }
+    btn.dataset.id = id;
+    pintar(btn, !!marcadas[id]);
+  }
+  function repasar() { document.querySelectorAll('.sim').forEach(poner); }
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.sim .verif');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var id = btn.dataset.id;
+    if (!id) return;
+    if (marcadas[id]) delete marcadas[id]; else marcadas[id] = 1;
+    guardar();
+    pintar(btn, !!marcadas[id]);
+  }, true);
+
+  var pendiente = false;
+  new MutationObserver(function () {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(function () { pendiente = false; repasar(); });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  window.addEventListener('storage', function (e) {
+    if (e.key !== CLAVE) return;
+    try { marcadas = JSON.parse(e.newValue || '{}') || {}; } catch (x) { marcadas = {}; }
+    repasar();
+  });
+
+  repasar();
+})();
+</script>
 </body>
 </html>
