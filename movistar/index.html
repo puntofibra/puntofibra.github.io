@@ -671,6 +671,7 @@ nuevas.forEach(function (n) {
 const viejo = previos.get(n.iccid);
 if (!viejo) { combinadas.push(n); return; }
 viejo.tel = n.tel;
+    viejo.verificada = n.verificada || 0;
 if (!enVuelo.has(n.iccid)) {
 viejo.estado = n.estado;
 viejo.usadaEn = n.usadaEn || 0;
@@ -786,7 +787,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<!-- Check de verificación por tarjeta (se guarda en este dispositivo) -->
+<!-- Check de verificación por tarjeta: se guarda en la hoja (columna Verificada de Prepago) y lo ven todos -->
 <style>
 .sim .verif{position:absolute;top:12px;right:12px;z-index:5;width:30px;height:30px;border-radius:8px;
   border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.15);cursor:pointer;
@@ -800,17 +801,22 @@ if ('serviceWorker' in navigator) {
 </style>
 <script>
 (function () {
-  var CLAVE = 'movistar_verificadas';
-  var marcadas = {};
-  try { marcadas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { marcadas = {}; }
-  function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(marcadas)); } catch (e) {} }
   var ICONO = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var vuelo = new Map();  // iccid -> { v, n }: lo que has pulsado y aun esta viajando a la hoja
+  var colas = new Map();  // las peticiones de una misma SIM van en fila
+  var orden = 0;
 
+  function datos(id) { return typeof buscar === 'function' ? buscar(id) : null; }
+  function marcada(id) {
+    if (vuelo.has(id)) return vuelo.get(id).v;
+    var s = datos(id);
+    return !!(s && s.verificada);
+  }
   function idDe(sim) {
-    var v = sim.querySelector('.dato.icc .valor') || sim.querySelector('.dato.tel .valor');
+    var v = sim.querySelector('.dato.icc .valor');
     return v ? v.textContent.trim() : '';
   }
-  function pintar(btn, on) {
+  function pintarBtn(btn, on) {
     btn.classList.toggle('on', on);
     btn.title = on ? 'Verificada (pulsa para quitar)' : 'Marcar como verificada';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -827,9 +833,37 @@ if ('serviceWorker' in navigator) {
       sim.appendChild(btn);
     }
     btn.dataset.id = id;
-    pintar(btn, !!marcadas[id]);
+    pintarBtn(btn, marcada(id));
   }
   function repasar() { document.querySelectorAll('.sim').forEach(poner); }
+
+  async function guardar(id, v, n) {
+    var r = null;
+    for (var i = 0; i < 2 && !(r && r.ok); i++) {
+      try { r = await llamar({ fn: 'verificarSim', iccid: id, v: v ? '1' : '0' }, typeof ESPERA_MAX === 'number' ? ESPERA_MAX : 15000); }
+      catch (e) { /* un fallo suelto: se reintenta una vez */ }
+    }
+    var actual = vuelo.get(id);
+    if (!actual || actual.n !== n) return; // has vuelto a pulsar: manda la ultima
+    vuelo.delete(id);
+    if (r && r.ok) {
+      var s = datos(id);
+      if (s) s.verificada = v ? 1 : 0;
+      if (r.ver) ver = r.ver;
+    } else if (typeof decir === 'function') {
+      decir('No se ha podido guardar la verificación en la hoja. Vuelve a pulsar.', 'mal');
+    }
+    repasar();
+  }
+  function cambiar(id, v) {
+    var n = ++orden;
+    vuelo.set(id, { v: v, n: n });
+    repasar();
+    var previa = colas.get(id) || Promise.resolve();
+    var p = previa.then(function () { return guardar(id, v, n); });
+    colas.set(id, p);
+    return p;
+  }
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('.sim .verif');
@@ -837,24 +871,38 @@ if ('serviceWorker' in navigator) {
     e.preventDefault();
     e.stopPropagation();
     var id = btn.dataset.id;
-    if (!id) return;
-    if (marcadas[id]) delete marcadas[id]; else marcadas[id] = 1;
-    guardar();
-    pintar(btn, !!marcadas[id]);
+    if (id) cambiar(id, !marcada(id));
   }, true);
 
+  // cada vez que la web repinta (recargas en directo, acciones de otros), se repasan los checks
+  if (typeof pintar === 'function') {
+    var pintarOriginal = pintar;
+    pintar = function () { var r = pintarOriginal.apply(this, arguments); repasar(); return r; };
+  }
   var pendiente = false;
   new MutationObserver(function () {
     if (pendiente) return;
     pendiente = true;
     requestAnimationFrame(function () { pendiente = false; repasar(); });
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }).observe(document.body, { childList: true, subtree: true });
 
-  window.addEventListener('storage', function (e) {
-    if (e.key !== CLAVE) return;
-    try { marcadas = JSON.parse(e.newValue || '{}') || {}; } catch (x) { marcadas = {}; }
-    repasar();
-  });
+  // una sola vez por ordenador: las marcas que estaban guardadas solo en este navegador se suben a la hoja
+  var CLAVE = 'movistar_verificadas';
+  var locales = {};
+  try { locales = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) { locales = {}; }
+  if (Object.keys(locales).length) {
+    var espera = setInterval(function () {
+      if (typeof sims === 'undefined' || !sims.length) return;
+      clearInterval(espera);
+      Object.keys(locales).forEach(function (id) {
+        var s = datos(id);
+        if (s && !s.verificada) cambiar(id, true);
+      });
+      try { localStorage.removeItem(CLAVE); } catch (e) {}
+    }, 1000);
+  } else {
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+  }
 
   repasar();
 })();
