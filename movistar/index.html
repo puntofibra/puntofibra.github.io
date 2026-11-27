@@ -160,24 +160,6 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 #pausa p{margin:0 0 22px;color:var(--tenue);font-size:14px;line-height:1.6}
 #pausa p b{color:var(--texto)}
 #pausa button{width:100%;padding:14px}
-
-/* ---------- pantalla de bloqueo (login) ---------- */
-#login{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
-padding:22px;background:radial-gradient(1200px 600px at 50% -10%,rgba(1,157,244,.18),transparent 60%),var(--fondo)}
-#login[hidden]{display:none !important}
-#login .caja-login{width:100%;max-width:360px;text-align:center;display:flex;flex-direction:column;gap:16px}
-#login h1{margin:0;font-size:23px;letter-spacing:.01em}
-#login .sub{margin:0;color:var(--tenue);font-size:13px}
-#login input{width:100%;text-align:center;font-family:var(--mono);font-size:30px;letter-spacing:.3em;
-padding:16px 12px;border-radius:12px;border:1px solid var(--linea);background:var(--sup);color:var(--texto);outline:none}
-#login input:focus{border-color:var(--azul)}
-#login .entrar{position:relative;overflow:hidden;width:100%;padding:16px;font-size:16px;font-weight:700;letter-spacing:.08em;border-radius:12px}
-#login .entrar .barra{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(0,0,0,.25);pointer-events:none}
-#login .entrar.cargando .barra{width:100%;transition:width 3s linear}
-#login .aviso-login{min-height:20px;margin:0;font-size:14px;color:var(--ambar)}
-#login .aviso-login.mal{color:var(--rojo)}
-#login .aviso-login.bien{color:var(--verde)}
-#login .nfc{color:var(--tenue);font-size:12px;line-height:1.5;margin:0}
 </style>
 <link rel="manifest" href="/movistar/manifest.webmanifest">
 <meta name="theme-color" content="#019df4">
@@ -189,23 +171,11 @@ padding:16px 12px;border-radius:12px;border:1px solid var(--linea);background:va
 </head>
 <body>
 
-<div id="login">
-<div class="caja-login">
-<h1>Movistar prepago</h1>
-<p class="sub">Introduce el código de Google Authenticator</p>
-<input id="clave" type="tel" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="••••••" maxlength="6">
-<button class="entrar" id="entrar">ENTRAR<span class="barra"></span></button>
-<p class="aviso-login" id="avisoLogin"></p>
-<p class="nfc">Mantén pulsado ENTRAR 3&nbsp;segundos para entrar con la llave NFC.</p>
-</div>
-</div>
-
 <header>
 <h1>Movistar prepago</h1>
 <span class="cuenta" id="cuenta"></span>
 <div class="der">
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
-<button class="sec" id="salir" hidden>Cerrar sesión</button>
 </div>
 </header>
 
@@ -285,14 +255,6 @@ const turno = new Map();
 /* las peticiones de una misma SIM van en fila, nunca a la vez */
 const cola = new Map();
 
-/* ---------- sesión (login de 1 día, caduca a las 00:00) ---------- */
-var LKEY = 'movistar_sid';
-var logueado = false;
-function _hoyStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-function sidActual() { try { var o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && o.sid && o.dia === _hoyStr()) return o.sid; } catch (e) {} return ''; }
-function guardarSid(sid) { try { localStorage.setItem(LKEY, JSON.stringify({ sid: sid, dia: _hoyStr() })); } catch (e) {} }
-function borrarSid() { try { localStorage.removeItem(LKEY); } catch (e) {} }
-
 /* ---------- llamadas al backend (JSONP, como el escáner) ---------- */
 function llamar(params, espera) {
 return new Promise(function (res, rej) {
@@ -303,7 +265,6 @@ const reloj = setTimeout(function () { limpia(); rej(new Error('sin_respuesta'))
 window[cb] = function (d) { clearTimeout(reloj); limpia(); res(d); };
 s.onerror = function () { clearTimeout(reloj); limpia(); rej(new Error('sin_red')); };
 params.callback = cb;
-var _sid = sidActual(); if (_sid) params.sid = _sid;
 s.src = EXEC + '?' + Object.keys(params).map(function (k) {
 return k + '=' + encodeURIComponent(params[k]);
 }).join('&');
@@ -681,7 +642,6 @@ v.lastChild.nodeValue = texto || (bien ? 'En directo' : 'Sin conexión');
 }
 
 async function cargar(completo) {
-if (!logueado) return;
 /* antes, si llegaba una peticion mientras habia otra en marcha, se tiraba a
 la basura y podias quedarte hasta un minuto sin ver los cambios. Ahora se
 queda apuntada y se lanza en cuanto termina la anterior. */
@@ -754,7 +714,7 @@ vivo(false, texto);
 
 /* la mirada barata: solo trae un numero de version */
 async function mirar() {
-if (!logueado || pausado || document.hidden || ocupado) return;
+if (pausado || document.hidden || ocupado) return;
 try {
 const r = await llamar({ fn: 'ver' }, ESPERA_MAX);
 if (!r || !r.ok) { tropiezo('El servidor no responde bien'); return; }
@@ -817,99 +777,7 @@ if (!document.hidden && !pausado) { mirar(); cargar(true); }
 window.addEventListener('focus', function () { if (!pausado) mirar(); });
 window.addEventListener('online', function () { if (!pausado) cargar(true); });
 
-/* ================= candado (login) ================= */
-function entrarApp() {
-  logueado = true;
-  $('login').hidden = true;
-  $('salir').hidden = false;
-  primera = true;
-  vivo(true, 'Conectando…');
-  mirar();
-  cargar(true);
-}
-function mostrarLogin() {
-  logueado = false;
-  $('salir').hidden = true;
-  $('login').hidden = false;
-  var c = $('clave');
-  c.value = '';
-  setTimeout(function () { try { c.focus(); } catch (e) {} }, 60);
-}
-function avisoLogin(txt, tono) { var a = $('avisoLogin'); a.textContent = txt || ''; a.className = 'aviso-login' + (tono ? ' ' + tono : ''); }
-
-async function intentarCodigo() {
-  var code = ($('clave').value || '').replace(/\D/g, '');
-  if (code.length < 6) { avisoLogin('Pon el código de 6 cifras.', 'mal'); return; }
-  avisoLogin('Comprobando…');
-  try {
-    var r = await llamar({ fn: 'login', clave: code }, 15000);
-    if (r && r.ok && r.sid) { guardarSid(r.sid); avisoLogin(''); entrarApp(); }
-    else { avisoLogin('Código incorrecto.', 'mal'); var c = $('clave'); c.value = ''; c.focus(); }
-  } catch (e) { avisoLogin('Sin conexión, inténtalo otra vez.', 'mal'); }
-}
-
-async function intentarNFC() {
-  if (!('NDEFReader' in window)) {
-    avisoLogin('Este dispositivo no admite leer NFC desde el navegador. Entra con el código.', 'mal');
-    return;
-  }
-  avisoLogin('Acerca la llave NFC…');
-  try {
-    var lector = new NDEFReader();
-    await lector.scan();
-    var hecho = false;
-    lector.onreading = async function (ev) {
-      if (hecho) return; hecho = true;
-      var uid = (ev.serialNumber || '').toUpperCase().replace(/[^0-9A-F]/g, '');
-      if (!uid) { avisoLogin('No se ha podido leer la llave.', 'mal'); return; }
-      try {
-        var r = await llamar({ fn: 'loginNFC', uid: uid }, 15000);
-        if (r && r.ok && r.sid) {
-          guardarSid(r.sid);
-          if (r.enrolada) avisoLogin('Llave guardada.', 'bien'); else avisoLogin('');
-          entrarApp();
-        } else if (r && r.error === 'llave') { avisoLogin('Esa llave no está autorizada.', 'mal'); }
-        else { avisoLogin('No se ha podido entrar con la llave.', 'mal'); }
-      } catch (e) { avisoLogin('Sin conexión, inténtalo otra vez.', 'mal'); }
-    };
-  } catch (e) { avisoLogin('No se ha podido activar el NFC (dale permiso al navegador).', 'mal'); }
-}
-
-/* ENTRAR: pulsación corta = código · mantener 3s = llave NFC (con barra animada) */
-(function () {
-  var btn = $('entrar'), temporizador = null, fueLargo = false;
-  function arrancarLargo() {
-    fueLargo = false;
-    btn.classList.add('cargando');
-    temporizador = setTimeout(function () { fueLargo = true; btn.classList.remove('cargando'); intentarNFC(); }, 3000);
-  }
-  function soltar() { if (temporizador) { clearTimeout(temporizador); temporizador = null; } btn.classList.remove('cargando'); }
-  btn.addEventListener('pointerdown', function (e) { e.preventDefault(); arrancarLargo(); });
-  btn.addEventListener('pointerup', function () { var largo = fueLargo; soltar(); if (!largo) intentarCodigo(); });
-  btn.addEventListener('pointerleave', soltar);
-  btn.addEventListener('pointercancel', soltar);
-  $('clave').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); intentarCodigo(); } });
-})();
-
-$('salir').addEventListener('click', async function () {
-  try { await llamar({ fn: 'cerrarSesion', sid: sidActual() }, 8000); } catch (e) {}
-  borrarSid();
-  logueado = false;
-  mostrarLogin();
-});
-
-/* al abrir: si hay sesión de hoy y el backend la da por buena, entra directo */
-(async function () {
-  var sid = sidActual();
-  if (sid) {
-    try {
-      var r = await llamar({ fn: 'estadoSesion', sid: sid }, 12000);
-      if (r && r.ok && r.valida) { entrarApp(); return; }
-    } catch (e) {}
-    borrarSid();
-  }
-  mostrarLogin();
-})();
+cargar(true);
 </script>
 <script>
 /* Registro del service worker propio de Movistar (ambito /movistar/) */
