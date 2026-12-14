@@ -160,6 +160,17 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 #pausa p{margin:0 0 22px;color:var(--tenue);font-size:14px;line-height:1.6}
 #pausa p b{color:var(--texto)}
 #pausa button{width:100%;padding:14px}
+#login{position:fixed;inset:0;z-index:9999;background:var(--fondo);display:flex;align-items:center;justify-content:center}
+#login[hidden]{display:none}
+.login-caja{background:var(--sup);border:1px solid var(--linea);border-radius:16px;padding:28px 26px;width:min(340px,90vw);text-align:center;color:var(--texto)}
+.login-caja h2{margin:0 0 8px;font-size:20px}
+.login-caja p{margin:0 0 18px;color:var(--tenue);font-size:14px;line-height:1.4}
+#login-codigo{width:100%;box-sizing:border-box;font:600 28px var(--mono);letter-spacing:8px;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);color:var(--texto);outline:none}
+#login-codigo:focus{border-color:var(--azul)}
+#login-btn{margin-top:14px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--azul);color:#fff;font-weight:600;font-size:16px;cursor:pointer}
+#login-btn:disabled{opacity:.6}
+#login-error{min-height:20px;margin-top:10px;color:var(--rojo);font-size:13px}
+.login-caja small{color:var(--tenue);font-size:12px}
 </style>
 <link rel="manifest" href="/movistar/manifest.webmanifest">
 <meta name="theme-color" content="#019df4">
@@ -170,6 +181,17 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 <meta name="apple-mobile-web-app-title" content="Movistar">
 </head>
 <body>
+
+<div id="login" hidden>
+<form class="login-caja" onsubmit="event.preventDefault(); entrarConCodigo();">
+<h2>Movistar prepago</h2>
+<p>Pon el código de Google Authenticator<br>(el mismo que en el panel)</p>
+<input id="login-codigo" oninput="if (this.value.replace(/\D/g, '').length === 6) entrarConCodigo();" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<button id="login-btn" type="submit">Entrar</button>
+<div id="login-error"></div>
+<small>Solo se pide una vez al día en este ordenador</small>
+</form>
+</div>
 
 <header>
 <h1>Movistar prepago</h1>
@@ -257,7 +279,70 @@ const turno = new Map();
 const cola = new Map();
 
 /* ---------- llamadas al backend (JSONP, como el escáner) ---------- */
-function llamar(params, espera) {
+/* ---------- acceso: codigo de Google Authenticator (el mismo que el panel) ----------
+   Se entra una vez al dia por ordenador. A las 00:00 (hora de Madrid) caduca
+   y hay que volver a poner el codigo. */
+const CLAVE_SID = 'movistar_sid';
+function hoyMadrid() {
+return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function leerSid() {
+let s = '';
+try { s = localStorage.getItem(CLAVE_SID) || ''; } catch (e) {}
+if (!s || s.split('.')[0] !== hoyMadrid()) return '';
+return s;
+}
+let esperandoLogin = [];
+function pedirLogin() {
+return new Promise(function (res) {
+esperandoLogin.push(res);
+const caja = $('login');
+if (!caja.hidden) return;
+caja.hidden = false;
+$('login-error').textContent = '';
+$('login-codigo').value = '';
+setTimeout(function () { $('login-codigo').focus(); }, 50);
+});
+}
+async function entrarConCodigo() {
+if ($('login-btn').disabled) return;
+const codigo = $('login-codigo').value.replace(/\D/g, '');
+if (codigo.length !== 6) { $('login-error').textContent = 'Pon los 6 números de Google Authenticator'; return; }
+$('login-btn').disabled = true;
+$('login-error').textContent = 'Comprobando…';
+let r = null;
+try { r = await llamarDirecto({ fn: 'login', clave: codigo }, 20000); } catch (e) {}
+$('login-btn').disabled = false;
+if (r && r.ok && r.sid) {
+try { localStorage.setItem(CLAVE_SID, r.sid); } catch (e) {}
+$('login').hidden = true;
+const lista = esperandoLogin; esperandoLogin = [];
+lista.forEach(function (f) { f(); });
+} else {
+$('login-error').textContent = r && r.error === 'codigo' ? 'Código incorrecto o ya usado. Espera al siguiente.' : 'No se pudo comprobar. Inténtalo otra vez.';
+$('login-codigo').value = '';
+$('login-codigo').focus();
+}
+}
+/* todas las llamadas pasan por aqui: si no hay acceso de hoy, primero se pide el codigo */
+async function llamar(params, espera) {
+if (!leerSid()) await pedirLogin();
+params.sid = leerSid();
+const r = await llamarDirecto(params, espera);
+if (r && r.error === 'no_autorizado') {
+try { localStorage.removeItem(CLAVE_SID); } catch (e) {}
+await pedirLogin();
+params.sid = leerSid();
+return llamarDirecto(params, espera);
+}
+return r;
+}
+/* a las 00:00 se cierra el acceso en este ordenador */
+setInterval(function () {
+if ($('login').hidden && !leerSid()) { try { localStorage.removeItem(CLAVE_SID); } catch (e) {} pedirLogin(); }
+}, 30000);
+
+function llamarDirecto(params, espera) {
 return new Promise(function (res, rej) {
 const cb = 'cb' + Math.random().toString(36).slice(2);
 const s = document.createElement('script');
