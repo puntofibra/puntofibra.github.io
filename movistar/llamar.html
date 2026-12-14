@@ -146,12 +146,25 @@ function msg(t) { $('login-error').textContent = t; }
 function exito(sid) { try { localStorage.setItem(CLAVE_SID, sid); } catch (e) {}
 $('login').hidden = true;
 var l = esperando; esperando = []; l.forEach(function (f) { f(); }); }
-btn.addEventListener('pointerdown', function () {
-largo = false; alSoltar = false; clearTimeout(reloj);
-reloj = setTimeout(function () { largo = true; if (navigator.vibrate) navigator.vibrate(60); empezar(); }, 3000);
+var cuenta = null;
+function parar() { clearTimeout(reloj); clearInterval(cuenta); }
+btn.addEventListener('pointerdown', function (e) {
+largo = false; alSoltar = false; parar();
+/* el dedo queda 'enganchado' al boton aunque al cerrarse el teclado se mueva la pantalla */
+try { btn.setPointerCapture(e.pointerId); } catch (x) {}
+var t0 = Date.now();
+cuenta = setInterval(function () {
+var q = 3 - Math.floor((Date.now() - t0) / 1000);
+if (q > 0 && Date.now() - t0 > 400) msg('Mantén pulsado para usar la llave… ' + q);
+}, 200);
+reloj = setTimeout(function () { clearInterval(cuenta); largo = true; if (navigator.vibrate) navigator.vibrate(60); msg('Activando el NFC…'); empezar(); }, 3000);
 });
-btn.addEventListener('pointerup', function () { clearTimeout(reloj); if (alSoltar) { alSoltar = false; empezar(); } });
-['pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, function () { if (!largo) clearTimeout(reloj); }); });
+btn.addEventListener('pointerup', function () {
+parar();
+if (!largo && $('login-error').textContent.indexOf('Mantén') === 0) msg('');
+if (alSoltar) { alSoltar = false; empezar(); }
+});
+btn.addEventListener('pointercancel', function () { if (!largo) { parar(); msg(''); } });
 btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 btn.addEventListener('click', function (e) { if (largo) { e.preventDefault(); e.stopImmediatePropagation(); largo = false; } }, true);
 async function empezar() {
