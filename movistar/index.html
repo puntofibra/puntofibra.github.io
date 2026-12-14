@@ -213,6 +213,7 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 <span class="cuenta" id="cuenta"></span>
 <div class="der">
 <button type="button" id="btn-agregar" class="btn-agregar">+ Agregar SIMs</button>
+<button type="button" id="btn-qr" class="btn-agregar">QR para llamar</button>
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
 </div>
 </header>
@@ -229,6 +230,18 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 </div>
 </div>
 </div>
+
+<div id="qrllamar" hidden>
+<div class="agregar-caja" style="text-align:center;width:min(440px,92vw)">
+<h2>Llamar desde el móvil</h2>
+<p id="qr-info"></p>
+<div id="qr-dibujo" style="display:inline-block;background:#fff;padding:14px;border-radius:10px"></div>
+<div class="agregar-botones" style="justify-content:center;margin-top:16px">
+<button type="button" id="qr-cerrar" class="sec">Cerrar</button>
+</div>
+</div>
+</div>
+<style>#qrllamar{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}#qrllamar[hidden]{display:none}</style>
 
 <div id="pausa" hidden>
 <div class="caja">
@@ -791,6 +804,32 @@ revisarAgregar();
 setTimeout(function () { $('agregar-texto').focus(); }, 50);
 };
 $('agregar-cancelar').onclick = function () { $('agregar').hidden = true; };
+/* QR con los telefonos activados y sin usar que aun no tienen la V: se abre en el movil y se llama con un toque */
+function cargarLibQR() {
+return new Promise(function (res, rej) {
+if (window.QRCode) return res();
+const s = document.createElement('script');
+s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+s.onload = function () { res(); }; s.onerror = function () { rej(new Error('sin QR')); };
+document.head.appendChild(s);
+});
+}
+$('btn-qr').onclick = async function () {
+const tels = sims.filter(function (s) {
+return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && /^[0-9]{9}$/.test(s.tel || '');
+}).map(function (s) { return s.tel; });
+if (!tels.length) { decir('No hay ninguna SIM activada y sin usar pendiente de la V.', 'bien'); return; }
+const url = location.origin + '/movistar/llamar.html#' + tels.join('-');
+$('qr-info').textContent = tels.length + ' número' + (tels.length > 1 ? 's' : '') + ' sin verificar. Escanéalo con el móvil y pulsa «Llamar» en cada uno.';
+$('qr-dibujo').innerHTML = '';
+$('qrllamar').hidden = false;
+try {
+await cargarLibQR();
+new QRCode($('qr-dibujo'), { text: url, width: 340, height: 340, correctLevel: QRCode.CorrectLevel.L });
+} catch (e) { $('qr-dibujo').textContent = 'No se pudo dibujar el QR'; }
+};
+$('qr-cerrar').onclick = function () { $('qrllamar').hidden = true; };
+$('qrllamar').onclick = function (e) { if (e.target === $('qrllamar')) $('qrllamar').hidden = true; };
 $('agregar-texto').addEventListener('input', revisarAgregar);
 $('agregar-aceptar').onclick = async function () {
 const pares = sacarSims($('agregar-texto').value);
