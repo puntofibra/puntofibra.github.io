@@ -797,20 +797,25 @@ const pares = sacarSims($('agregar-texto').value);
 if (!pares.length) return;
 const b = $('agregar-aceptar');
 b.disabled = true; $('agregar-cancelar').disabled = true;
-let nuevas = 0, repetidas = 0, error = '';
+let nuevas = 0, error = ''; const repetidas = [];
 for (let i = 0; i < pares.length; i += 40) {
 infoAgregar('Guardando… ' + Math.min(i + 40, pares.length) + ' de ' + pares.length);
 const lista = pares.slice(i, i + 40).map(function (p) { return p.iccid + ':' + p.tel; }).join(',');
 let r = null;
 try { r = await llamar({ fn: 'agregarSims', lista: lista }, 40000); } catch (e) {}
 if (!r || !r.ok) { error = (r && r.error) || 'sin respuesta'; break; }
-nuevas += r.nuevas || 0; repetidas += (r.repetidas || []).length;
+nuevas += r.nuevas || 0; (r.repetidas || []).forEach(function (x) { repetidas.push(x); });
 }
 $('agregar-cancelar').disabled = false;
 if (error) { infoAgregar('No se pudo guardar (' + error + '). Llevaba ' + nuevas + ' nuevas. Vuelve a darle a Aceptar.', 'mal'); b.disabled = false; return; }
-infoAgregar(nuevas + ' SIM agregada' + (nuevas === 1 ? '' : 's') + (repetidas ? ' · ' + repetidas + ' ya estaban' : ''), 'bien');
+if (nuevas) cargar(true);
+if (repetidas.length) {
+infoAgregar((nuevas ? nuevas + ' agregada' + (nuevas === 1 ? '' : 's') + '. ' : '') + 'Error, no se han metido porque ya existían: ' + repetidas.join(', '), 'mal');
 $('agregar-texto').value = '';
-cargar(true);
+return;
+}
+infoAgregar(nuevas + ' SIM agregada' + (nuevas === 1 ? '' : 's'), 'bien');
+$('agregar-texto').value = '';
 setTimeout(function () { if (!$('agregar-texto').value) $('agregar').hidden = true; }, 2500);
 };
 
