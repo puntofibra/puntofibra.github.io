@@ -330,11 +330,12 @@ usada: 'Usada'
 
 const tarjetas = new Map(); // iccid -> trozos del DOM de esa tarjeta
 
+const MAX_USADAS = 100;
 function ordenadas() {
 const sinUsar = sims.filter(function (s) { return s.estado !== 'usada'; });
 const usadas = sims.filter(function (s) { return s.estado === 'usada'; })
 .sort(function (a, b) { return (b.usadaEn || 0) - (a.usadaEn || 0); });
-return sinUsar.concat(usadas);
+return sinUsar.concat(usadas.slice(0, MAX_USADAS)); // solo las 100 usadas mas recientes, para que cargue rapido
 }
 
 /* las que estan copiadas ahora mismo, de la mas antigua a la mas nueva */
