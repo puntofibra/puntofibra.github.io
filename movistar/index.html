@@ -171,6 +171,21 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 #login-btn:disabled{opacity:.6}
 #login-error{min-height:20px;margin-top:10px;color:var(--rojo);font-size:13px}
 .login-caja small{color:var(--tenue);font-size:12px}
+.btn-agregar{background:var(--azul);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.btn-agregar:hover{background:var(--azulo)}
+#agregar{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+#agregar[hidden]{display:none}
+.agregar-caja{background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:22px;width:min(560px,92vw);color:var(--texto)}
+.agregar-caja h2{margin:0 0 6px;font-size:19px}
+.agregar-caja p{margin:0 0 12px;color:var(--tenue);font-size:13px}
+#agregar-texto{width:100%;box-sizing:border-box;height:46vh;resize:vertical;background:var(--fondo);color:var(--texto);border:1px solid var(--linea);border-radius:8px;padding:10px;font:13px var(--mono)}
+#agregar-texto:focus{outline:none;border-color:var(--azul)}
+#agregar-info{min-height:20px;margin:10px 0;font-size:14px;color:var(--tenue)}
+#agregar-info.bien{color:var(--verde)} #agregar-info.mal{color:var(--rojo)}
+.agregar-botones{display:flex;gap:10px;justify-content:flex-end}
+.agregar-botones button{border:0;border-radius:8px;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;background:var(--azul);color:#fff}
+.agregar-botones button.sec{background:var(--linea);color:var(--texto)}
+.agregar-botones button:disabled{opacity:.5;cursor:default}
 </style>
 <link rel="manifest" href="/movistar/manifest.webmanifest">
 <meta name="theme-color" content="#019df4">
@@ -197,9 +212,23 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 <h1>Movistar prepago</h1>
 <span class="cuenta" id="cuenta"></span>
 <div class="der">
+<button type="button" id="btn-agregar" class="btn-agregar">+ Agregar SIMs</button>
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
 </div>
 </header>
+
+<div id="agregar" hidden>
+<div class="agregar-caja">
+<h2>Agregar SIMs</h2>
+<p>Pega aquí los tickets de alta (uno o varios). Se guardan el ICCID y el teléfono.</p>
+<textarea id="agregar-texto" placeholder="PUNTOFIBRA&#10;...&#10;ICCID:&#10;8934...&#10;...&#10;activado: 6..."></textarea>
+<div id="agregar-info"></div>
+<div class="agregar-botones">
+<button type="button" id="agregar-cancelar" class="sec">Cancelar</button>
+<button type="button" id="agregar-aceptar">Aceptar</button>
+</div>
+</div>
+</div>
 
 <div id="pausa" hidden>
 <div class="caja">
@@ -735,6 +764,55 @@ const v = $('vivo');
 v.className = 'vivo' + (bien ? '' : ' roto');
 v.lastChild.nodeValue = texto || (bien ? 'En directo' : 'Sin conexión');
 }
+
+/* ---------- agregar SIMs pegando el ticket (sistema nuevo: pestaña "Altas web") ---------- */
+function sacarSims(texto) {
+const pares = [], vistos = {};
+let iccid = '';
+String(texto || '').split(/\r?\n/).forEach(function (linea) {
+const dig = linea.replace(/[^0-9]/g, '');
+if (/^89[0-9]{16,18}$/.test(dig)) { iccid = dig; return; }
+const m = linea.match(/activado[^0-9]{0,4}([0-9]{9})/i);
+if (m && iccid) { if (!vistos[iccid]) { vistos[iccid] = 1; pares.push({ iccid: iccid, tel: m[1] }); } iccid = ''; }
+});
+return pares;
+}
+function infoAgregar(txt, tono) { const i = $('agregar-info'); i.textContent = txt; i.className = tono || ''; }
+function revisarAgregar() {
+const n = sacarSims($('agregar-texto').value).length;
+if (!$('agregar-texto').value.trim()) infoAgregar('');
+else infoAgregar(n ? 'Detectadas ' + n + ' SIM' + (n > 1 ? 's' : '') : 'No encuentro ningún ICCID con su teléfono activado', n ? 'bien' : 'mal');
+$('agregar-aceptar').disabled = !n;
+}
+$('btn-agregar').onclick = function () {
+$('agregar').hidden = false;
+$('agregar-texto').value = '';
+revisarAgregar();
+setTimeout(function () { $('agregar-texto').focus(); }, 50);
+};
+$('agregar-cancelar').onclick = function () { $('agregar').hidden = true; };
+$('agregar-texto').addEventListener('input', revisarAgregar);
+$('agregar-aceptar').onclick = async function () {
+const pares = sacarSims($('agregar-texto').value);
+if (!pares.length) return;
+const b = $('agregar-aceptar');
+b.disabled = true; $('agregar-cancelar').disabled = true;
+let nuevas = 0, repetidas = 0, error = '';
+for (let i = 0; i < pares.length; i += 40) {
+infoAgregar('Guardando… ' + Math.min(i + 40, pares.length) + ' de ' + pares.length);
+const lista = pares.slice(i, i + 40).map(function (p) { return p.iccid + ':' + p.tel; }).join(',');
+let r = null;
+try { r = await llamar({ fn: 'agregarSims', lista: lista }, 40000); } catch (e) {}
+if (!r || !r.ok) { error = (r && r.error) || 'sin respuesta'; break; }
+nuevas += r.nuevas || 0; repetidas += (r.repetidas || []).length;
+}
+$('agregar-cancelar').disabled = false;
+if (error) { infoAgregar('No se pudo guardar (' + error + '). Llevaba ' + nuevas + ' nuevas. Vuelve a darle a Aceptar.', 'mal'); b.disabled = false; return; }
+infoAgregar(nuevas + ' SIM agregada' + (nuevas === 1 ? '' : 's') + (repetidas ? ' · ' + repetidas + ' ya estaban' : ''), 'bien');
+$('agregar-texto').value = '';
+cargar(true);
+setTimeout(function () { if (!$('agregar-texto').value) $('agregar').hidden = true; }, 2500);
+};
 
 async function cargar(completo) {
 /* antes, si llegaba una peticion mientras habia otra en marcha, se tiraba a
