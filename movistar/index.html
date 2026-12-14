@@ -327,12 +327,12 @@ $('login-codigo').focus();
 /* todas las llamadas pasan por aqui: si no hay acceso de hoy, primero se pide el codigo */
 async function llamar(params, espera) {
 if (!leerSid()) await pedirLogin();
-params.sid = leerSid();
+params.acceso = leerSid(); // no se llama "sid": algunas extensiones bloquean ese nombre
 const r = await llamarDirecto(params, espera);
 if (r && r.error === 'no_autorizado') {
 try { localStorage.removeItem(CLAVE_SID); } catch (e) {}
 await pedirLogin();
-params.sid = leerSid();
+params.acceso = leerSid(); // no se llama "sid": algunas extensiones bloquean ese nombre
 return llamarDirecto(params, espera);
 }
 return r;
