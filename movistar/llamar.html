@@ -140,32 +140,42 @@ async function llamar(params) {
 
 /* llave NFC: mantener «Entrar» 3 segundos y acercar la llave (Chrome en Android) */
 (function () {
-var btn = $('b-entrar'), reloj = null, largo = false;
+var btn = $('b-entrar'), reloj = null, largo = false, alSoltar = false, leyendo = false;
+btn.style.userSelect = 'none'; btn.style.webkitUserSelect = 'none'; btn.style.webkitTouchCallout = 'none'; btn.style.touchAction = 'none';
 function msg(t) { $('login-error').textContent = t; }
 function exito(sid) { try { localStorage.setItem(CLAVE_SID, sid); } catch (e) {}
 $('login').hidden = true;
 var l = esperando; esperando = []; l.forEach(function (f) { f(); }); }
-btn.addEventListener('pointerdown', function () { largo = false; clearTimeout(reloj); reloj = setTimeout(empezar, 3000); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, function () { clearTimeout(reloj); }); });
+btn.addEventListener('pointerdown', function () {
+largo = false; alSoltar = false; clearTimeout(reloj);
+reloj = setTimeout(function () { largo = true; if (navigator.vibrate) navigator.vibrate(60); empezar(); }, 3000);
+});
+btn.addEventListener('pointerup', function () { clearTimeout(reloj); if (alSoltar) { alSoltar = false; empezar(); } });
+['pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, function () { if (!largo) clearTimeout(reloj); }); });
 btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 btn.addEventListener('click', function (e) { if (largo) { e.preventDefault(); e.stopImmediatePropagation(); largo = false; } }, true);
 async function empezar() {
-largo = true;
+if (leyendo) return;
 if (!('NDEFReader' in window)) { msg('Este navegador no puede leer la llave. Usa Chrome en un móvil Android.'); return; }
-msg('Acerca la llave al móvil…');
 try {
 var lector = new NDEFReader(), corte = new AbortController();
 await lector.scan({ signal: corte.signal });
+leyendo = true;
+msg('Acerca la llave a la parte trasera del móvil…');
 lector.onreadingerror = function () { msg('No se pudo leer la llave. Acércala otra vez.'); };
 lector.onreading = async function (e) {
-corte.abort();
+corte.abort(); leyendo = false;
 msg('Comprobando la llave…');
 var r = null;
 try { r = await llamarDirecto({ fn: 'loginNFC', uid: e.serialNumber || '' }, 20000); } catch (x) {}
 if (r && r.ok && r.sid) { msg(''); exito(r.sid); }
 else msg(r && r.error === 'llave' ? 'Esa llave no está autorizada.' : 'No se pudo comprobar la llave. Inténtalo otra vez.');
 };
-} catch (err) { msg('No se pudo activar el NFC: ' + err.message); }
+} catch (err) {
+/* sin permiso todavia: Chrome solo deja activar el NFC al soltar el dedo */
+if (err && err.name === 'NotAllowedError' && largo) { alSoltar = true; msg('Suelta el botón para activar la lectura de la llave'); return; }
+msg('No se pudo activar el NFC: ' + (err && err.message));
+}
 }
 })();
 
