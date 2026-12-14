@@ -213,7 +213,7 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 <span class="cuenta" id="cuenta"></span>
 <div class="der">
 <button type="button" id="btn-agregar" class="btn-agregar">+ Agregar SIMs</button>
-<button type="button" id="btn-qr" class="btn-agregar">QR para llamar</button>
+<button type="button" id="btn-qr" class="btn-agregar">Verificar SIMs</button>
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
 </div>
 </header>
@@ -853,6 +853,8 @@ return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && /^[0
 }).map(function (s) { return s.tel; });
 if (!tels.length) { decir('No hay ninguna SIM activada y sin usar pendiente de la V.', 'bien'); return; }
 const url = location.origin + '/movistar/llamar.html#' + tels.join('-');
+/* desde el movil se abre directamente, sin QR */
+if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)) { location.href = url; return; }
 $('qr-info').textContent = tels.length + ' número' + (tels.length > 1 ? 's' : '') + ' sin verificar. Escanéalo con el móvil y pulsa «Llamar» en cada uno.';
 $('qr-dibujo').innerHTML = '';
 $('qrllamar').hidden = false;
