@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Llamar SIMs</title>
+<style>
+:root{--fondo:#17151c;--sup:#221f2a;--linea:#3a3546;--texto:#ece8f0;--tenue:#8f8899;--azul:#019df4;--verde:#58d68d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;background:var(--fondo);padding:16px 16px 10px;border-bottom:1px solid var(--linea)}
+h1{margin:0;font-size:20px}
+#info{color:var(--tenue);font-size:14px;margin-top:4px}
+ul{list-style:none;margin:0;padding:10px 12px 40px}
+li{display:flex;align-items:center;gap:12px;background:var(--sup);border:1px solid var(--linea);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.n{font:600 22px ui-monospace,Menlo,monospace;letter-spacing:1px;flex:1}
+.pos{color:var(--tenue);font-size:13px;width:26px}
+a.llamar{background:var(--azul);color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:12px 18px;border-radius:10px}
+li.hecha{opacity:.45}
+li.hecha a.llamar{background:var(--verde);color:#111}
+.vacio{padding:40px 20px;text-align:center;color:var(--tenue)}
+</style>
+</head>
+<body>
+<header>
+<h1>SIMs por verificar</h1>
+<div id="info"></div>
+</header>
+<ul id="lista"></ul>
+<script>
+/* Los numeros vienen en la direccion (despues de #), no pasan por ningun servidor. */
+var nums = (location.hash.replace(/^#/, '').match(/[0-9]{9}/g) || []);
+var CLAVE = 'llamar_hechas_' + nums.join('').slice(0, 40);
+var hechas = {};
+try { hechas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) {}
+var ul = document.getElementById('lista');
+function info() {
+  var h = nums.filter(function (n) { return hechas[n]; }).length;
+  document.getElementById('info').textContent = nums.length + ' números · ' + h + ' llamados';
+}
+if (!nums.length) ul.innerHTML = '<div class="vacio">No hay números. Vuelve a escanear el QR.</div>';
+nums.forEach(function (n, i) {
+  var li = document.createElement('li');
+  if (hechas[n]) li.className = 'hecha';
+  li.innerHTML = '<span class="pos">' + (i + 1) + '</span><span class="n">' + n.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') + '</span><a class="llamar" href="tel:' + n + '">Llamar</a>';
+  li.querySelector('a').addEventListener('click', function () {
+    hechas[n] = 1; li.className = 'hecha';
+    try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); } catch (e) {}
+    info();
+  });
+  ul.appendChild(li);
+});
+info();
+</script>
+</body>
+</html>
