@@ -6,10 +6,10 @@
 <meta name="robots" content="noindex">
 <title>Llamar SIMs</title>
 <style>
-:root{--fondo:#17151c;--sup:#221f2a;--linea:#3a3546;--texto:#ece8f0;--tenue:#8f8899;--azul:#019df4;--verde:#58d68d}
+:root{--fondo:#17151c;--sup:#221f2a;--linea:#3a3546;--texto:#ece8f0;--tenue:#8f8899;--azul:#019df4;--verde:#2ecc71;--rojo:#e74c3c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;background:var(--fondo);padding:16px 16px 10px;border-bottom:1px solid var(--linea)}
+header{position:sticky;top:0;background:var(--fondo);padding:16px 16px 10px;border-bottom:1px solid var(--linea);z-index:2}
 h1{margin:0;font-size:20px}
 #info{color:var(--tenue);font-size:14px;margin-top:4px}
 ul{list-style:none;margin:0;padding:10px 12px 40px}
@@ -17,9 +17,23 @@ li{display:flex;align-items:center;gap:12px;background:var(--sup);border:1px sol
 .n{font:600 22px ui-monospace,Menlo,monospace;letter-spacing:1px;flex:1}
 .pos{color:var(--tenue);font-size:13px;width:26px}
 a.llamar{background:var(--azul);color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:12px 18px;border-radius:10px}
-li.hecha{opacity:.45}
-li.hecha a.llamar{background:var(--verde);color:#111}
+li.ok{opacity:.5} li.ok a.llamar{background:var(--verde)}
+li.mal{opacity:.5} li.mal a.llamar{background:var(--rojo)}
+.estado{font-size:12px;font-weight:700}
+li.ok .estado{color:var(--verde)} li.mal .estado{color:var(--rojo)}
 .vacio{padding:40px 20px;text-align:center;color:var(--tenue)}
+.capa{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.capa[hidden]{display:none}
+.caja{background:var(--sup);border:1px solid var(--linea);border-radius:16px;padding:22px;width:100%;max-width:380px;text-align:center}
+.caja h2{margin:0 0 6px;font-size:18px}
+.caja .tel{font:700 26px ui-monospace,Menlo,monospace;margin:6px 0 18px}
+.caja p{color:var(--tenue);font-size:14px;margin:0 0 16px}
+.botones{display:flex;gap:10px}
+.botones button{flex:1;border:0;border-radius:12px;padding:16px 10px;font-size:17px;font-weight:700;color:#fff;cursor:pointer}
+.b-verde{background:var(--verde)} .b-rojo{background:var(--rojo)} .b-gris{background:var(--linea)} .b-azul{background:var(--azul)}
+button:disabled{opacity:.5}
+#codigo{width:100%;font:600 28px ui-monospace,Menlo,monospace;letter-spacing:8px;text-align:center;padding:12px;border-radius:10px;border:1px solid var(--linea);background:var(--fondo);color:var(--texto);margin-bottom:12px}
+#login-error,#acc-error{min-height:20px;color:var(--rojo);font-size:14px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -28,30 +42,204 @@ li.hecha a.llamar{background:var(--verde);color:#111}
 <div id="info"></div>
 </header>
 <ul id="lista"></ul>
+
+<!-- despues de llamar: verificar o descartar -->
+<div class="capa" id="pregunta" hidden>
+<div class="caja">
+<h2>¿Cómo ha ido la llamada?</h2>
+<div class="tel" id="p-tel"></div>
+<div id="paso1" class="botones">
+<button class="b-verde" id="b-verificar">Verificar</button>
+<button class="b-rojo" id="b-descartar">Descartar</button>
+</div>
+<div id="paso2" hidden>
+<p id="p-texto"></p>
+<div class="botones">
+<button class="b-gris" id="b-cancelar">Cancelar</button>
+<button class="b-azul" id="b-confirmar">Confirmar</button>
+</div>
+</div>
+<div id="acc-error"></div>
+</div>
+</div>
+
+<!-- acceso: el mismo codigo de Google Authenticator, una vez al dia -->
+<div class="capa" id="login" hidden>
+<form class="caja" onsubmit="event.preventDefault(); entrar();">
+<h2>Movistar prepago</h2>
+<p>Pon el código de Google Authenticator<br>o mantén «Entrar» 3 segundos y acerca tu llave</p>
+<input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" oninput="if (this.value.replace(/\D/g, '').length === 6) entrar();">
+<button class="b-azul" id="b-entrar" type="submit" style="width:100%;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700;color:#fff">Entrar</button>
+<div id="login-error"></div>
+</form>
+</div>
+
 <script>
-/* Los numeros vienen en la direccion (despues de #), no pasan por ningun servidor. */
+var EXEC = 'https://script.google.com/macros/s/AKfycbwC12K90iCZ_mqqzOgVstK2_yhEaqkkaa70H4-LlqPsXBoUSVA1xdPoBPLnnj3_X_9Y/exec';
+var CLAVE_SID = 'movistar_sid';
+function $(id) { return document.getElementById(id); }
+
+/* ---------- servidor (JSONP) ---------- */
+function llamarDirecto(params, espera) {
+  return new Promise(function (res, rej) {
+    var cb = 'cb' + Math.random().toString(36).slice(2);
+    var s = document.createElement('script');
+    var limpia = function () { delete window[cb]; s.remove(); };
+    var reloj = setTimeout(function () { limpia(); rej(new Error('sin_respuesta')); }, espera || 25000);
+    window[cb] = function (d) { clearTimeout(reloj); limpia(); res(d); };
+    s.onerror = function () { clearTimeout(reloj); limpia(); rej(new Error('sin_red')); };
+    params.callback = cb;
+    s.src = EXEC + '?' + Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    document.body.appendChild(s);
+  });
+}
+function hoyMadrid() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function leerSid() {
+  var s = ''; try { s = localStorage.getItem(CLAVE_SID) || ''; } catch (e) {}
+  return s && s.split('.')[0] === hoyMadrid() ? s : '';
+}
+var esperando = [];
+function pedirLogin() {
+  return new Promise(function (res) {
+    esperando.push(res);
+    if (!$('login').hidden) return;
+    $('login').hidden = false; $('codigo').value = ''; $('login-error').textContent = '';
+    setTimeout(function () { $('codigo').focus(); }, 50);
+  });
+}
+async function entrar() {
+  if ($('b-entrar').disabled) return;
+  var c = $('codigo').value.replace(/\D/g, '');
+  if (c.length !== 6) { $('login-error').textContent = 'Pon los 6 números'; return; }
+  $('b-entrar').disabled = true; $('login-error').textContent = 'Comprobando…';
+  var r = null; try { r = await llamarDirecto({ fn: 'login', clave: c }); } catch (e) {}
+  $('b-entrar').disabled = false;
+  if (r && r.ok && r.sid) {
+    try { localStorage.setItem(CLAVE_SID, r.sid); } catch (e) {}
+    $('login').hidden = true;
+    var l = esperando; esperando = []; l.forEach(function (f) { f(); });
+  } else {
+    $('login-error').textContent = r && r.error === 'codigo' ? 'Código incorrecto o ya usado. Espera al siguiente.' : 'No se pudo comprobar. Inténtalo otra vez.';
+    $('codigo').value = '';
+  }
+}
+async function llamar(params) {
+  if (!leerSid()) await pedirLogin();
+  params.acceso = leerSid();
+  var r = await llamarDirecto(params);
+  if (r && r.error === 'no_autorizado') {
+    try { localStorage.removeItem(CLAVE_SID); } catch (e) {}
+    await pedirLogin(); params.acceso = leerSid();
+    r = await llamarDirecto(params);
+  }
+  return r;
+}
+
+/* llave NFC: mantener «Entrar» 3 segundos y acercar la llave (Chrome en Android) */
+(function () {
+var btn = $('b-entrar'), reloj = null, largo = false;
+function msg(t) { $('login-error').textContent = t; }
+function exito(sid) { try { localStorage.setItem(CLAVE_SID, sid); } catch (e) {}
+$('login').hidden = true;
+var l = esperando; esperando = []; l.forEach(function (f) { f(); }); }
+btn.addEventListener('pointerdown', function () { largo = false; clearTimeout(reloj); reloj = setTimeout(empezar, 3000); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { btn.addEventListener(ev, function () { clearTimeout(reloj); }); });
+btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+btn.addEventListener('click', function (e) { if (largo) { e.preventDefault(); e.stopImmediatePropagation(); largo = false; } }, true);
+async function empezar() {
+largo = true;
+if (!('NDEFReader' in window)) { msg('Este navegador no puede leer la llave. Usa Chrome en un móvil Android.'); return; }
+msg('Acerca la llave al móvil…');
+try {
+var lector = new NDEFReader(), corte = new AbortController();
+await lector.scan({ signal: corte.signal });
+lector.onreadingerror = function () { msg('No se pudo leer la llave. Acércala otra vez.'); };
+lector.onreading = async function (e) {
+corte.abort();
+msg('Comprobando la llave…');
+var r = null;
+try { r = await llamarDirecto({ fn: 'loginNFC', uid: e.serialNumber || '' }, 20000); } catch (x) {}
+if (r && r.ok && r.sid) { msg(''); exito(r.sid); }
+else msg(r && r.error === 'llave' ? 'Esa llave no está autorizada.' : 'No se pudo comprobar la llave. Inténtalo otra vez.');
+};
+} catch (err) { msg('No se pudo activar el NFC: ' + err.message); }
+}
+})();
+
+/* ---------- lista: los numeros vienen en la direccion (despues de #) ---------- */
 var nums = (location.hash.replace(/^#/, '').match(/[0-9]{9}/g) || []);
 var CLAVE = 'llamar_hechas_' + nums.join('').slice(0, 40);
-var hechas = {};
+var hechas = {}; // tel -> 'ok' | 'mal'
 try { hechas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) {}
-var ul = document.getElementById('lista');
+var porTel = {}; // tel -> iccid (se pide al servidor)
+var filas = {};
+function guardarHechas() { try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); } catch (e) {} }
 function info() {
-  var h = nums.filter(function (n) { return hechas[n]; }).length;
-  document.getElementById('info').textContent = nums.length + ' números · ' + h + ' llamados';
+  var v = 0, d = 0;
+  nums.forEach(function (n) { if (hechas[n] === 'ok') v++; else if (hechas[n] === 'mal') d++; });
+  $('info').textContent = nums.length + ' números · ' + v + ' verificadas · ' + d + ' descartadas';
 }
-if (!nums.length) ul.innerHTML = '<div class="vacio">No hay números. Vuelve a escanear el QR.</div>';
+function pintarFila(n) {
+  var li = filas[n]; if (!li) return;
+  li.className = hechas[n] || '';
+  li.querySelector('.estado').textContent = hechas[n] === 'ok' ? 'VERIFICADA' : (hechas[n] === 'mal' ? 'DESCARTADA' : '');
+}
+if (!nums.length) $('lista').innerHTML = '<div class="vacio">No hay números. Vuelve a escanear el QR.</div>';
 nums.forEach(function (n, i) {
   var li = document.createElement('li');
-  if (hechas[n]) li.className = 'hecha';
-  li.innerHTML = '<span class="pos">' + (i + 1) + '</span><span class="n">' + n.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') + '</span><a class="llamar" href="tel:' + n + '">Llamar</a>';
-  li.querySelector('a').addEventListener('click', function () {
-    hechas[n] = 1; li.className = 'hecha';
-    try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); } catch (e) {}
-    info();
-  });
-  ul.appendChild(li);
+  li.innerHTML = '<span class="pos">' + (i + 1) + '</span><span class="n">' + n.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3') +
+    '<br><span class="estado"></span></span><a class="llamar" href="tel:' + n + '">Llamar</a>';
+  li.querySelector('a').addEventListener('click', function () { preguntar(n); });
+  $('lista').appendChild(li);
+  filas[n] = li; pintarFila(n);
 });
 info();
+
+/* ---------- ventana despues de llamar ---------- */
+var actual = null, accion = null;
+function preguntar(n) {
+  actual = n; accion = null;
+  $('p-tel').textContent = n.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+  $('paso1').hidden = false; $('paso2').hidden = true; $('acc-error').textContent = '';
+  $('b-confirmar').disabled = false;
+  $('pregunta').hidden = false;
+}
+$('b-verificar').onclick = function () {
+  accion = 'ok'; $('paso1').hidden = true; $('paso2').hidden = false;
+  $('p-texto').textContent = 'Se pondrá la V a esta SIM. ¿Confirmas?';
+};
+$('b-descartar').onclick = function () {
+  accion = 'mal'; $('paso1').hidden = true; $('paso2').hidden = false;
+  $('p-texto').textContent = 'La SIM pasará a USADA porque no sirve. ¿Confirmas?';
+};
+$('b-cancelar').onclick = function () { $('pregunta').hidden = true; actual = null; };
+async function cargarIccids() {
+  var r = await llamar({ fn: 'sims' });
+  if (!r || !r.ok) throw new Error((r && r.error) || 'sin respuesta');
+  (r.sims || []).forEach(function (s) { if (s.tel) porTel[s.tel] = s.iccid; });
+}
+$('b-confirmar').onclick = async function () {
+  var n = actual; if (!n || !accion) return;
+  $('b-confirmar').disabled = true; $('acc-error').textContent = 'Guardando…';
+  try {
+    if (!porTel[n]) await cargarIccids();
+    var iccid = porTel[n];
+    if (!iccid) throw new Error('no encuentro la SIM de este número');
+    var r = accion === 'ok'
+      ? await llamar({ fn: 'verificarSim', iccid: iccid, v: '1' })
+      : await llamar({ fn: 'estadoSim', iccid: iccid, estado: 'usada' });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'sin respuesta');
+    hechas[n] = accion; guardarHechas(); pintarFila(n); info();
+    $('pregunta').hidden = true; actual = null;
+  } catch (e) {
+    $('acc-error').textContent = 'No se pudo guardar: ' + e.message + '. Vuelve a confirmar.';
+    $('b-confirmar').disabled = false;
+  }
+};
+/* al abrir: se pide el acceso (codigo o llave) y se preparan los ICCID */
+if (nums.length) cargarIccids().catch(function () {});
 </script>
 </body>
 </html>
