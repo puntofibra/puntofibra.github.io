@@ -240,6 +240,7 @@ const INACTIVIDAD_MAX = 30 * 60 * 1000;
 
 let sims = [];
 let ver = '';
+let sinReg = 0; // escaneadas que aun no estan en Prepago
 let ocupado = false;
 let colaPendiente = false;
 let colaCompleto = false;
@@ -493,9 +494,17 @@ return s.estado === 'libre' || s.estado === 'marcada';
 }).length;
 const pend = sims.filter(function (s) { return s.estado === 'pendiente'; }).length;
 const usadas = sims.filter(function (s) { return s.estado === 'usada'; }).length;
-$('cuenta').textContent = sims.length
-? disponibles + ' sims disponibles · ' + pend + ' por llamar · ' + usadas + ' usadas'
-: '';
+pintarCuenta();
+}
+
+function pintarCuenta() {
+if (!sims.length) { $('cuenta').textContent = ''; return; }
+const disponibles = sims.filter(function (s) {
+return s.estado === 'libre' || s.estado === 'marcada';
+}).length;
+const pend = sims.filter(function (s) { return s.estado === 'pendiente'; }).length;
+const usadas = sims.filter(function (s) { return s.estado === 'usada'; }).length;
+$('cuenta').textContent = disponibles + ' sims disponibles · ' + pend + ' por llamar · ' + sinReg + ' sin registrar · ' + usadas + ' usadas';
 }
 
 /* si hay dos o mas copiadas a la vez, todas las webs abiertas lo avisan */
@@ -655,6 +664,7 @@ if (completo) params.full = '1';
 const r = await llamar(params, ESPERA_MAX);
 if (r && r.ok) {
 ver = r.ver || ver;
+if (typeof r.sinRegistrar === 'number') { sinReg = r.sinRegistrar; pintarCuenta(); }
 fallos = 0;
 const antes = JSON.stringify(sims);
 const nuevas = r.sims || [];
