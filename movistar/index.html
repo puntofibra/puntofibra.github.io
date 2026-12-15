@@ -77,6 +77,13 @@ box-shadow:inset 0 2px 3px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.22)}
 .colgador::before{content:'';position:absolute;left:50%;top:-10px;transform:translateX(-50%);
 width:25px;height:18px;border-radius:13px 13px 0 0;background:var(--fondo);
 box-shadow:inset 0 2px 3px rgba(0,0,0,.45)}
+.sim .logo{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:manipulation}
+/* bloqueada (3 clics en el logo): en espera, nadie puede copiarla ni usarla */
+.sim.sim.bloqueada{background:linear-gradient(140deg,#5b6170 0%,#333844 78%);color:#fff}
+.sim.sim.bloqueada .logo{filter:grayscale(1) opacity(.7)}
+.sim.sim.bloqueada .valor{opacity:.6}
+.sim.sim.bloqueada .estado{background:rgba(0,0,0,.35)}
+.sim.sim.bloqueada .estado .punto{background:var(--rojo)}
 .sim .etiqueta{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;margin-bottom:4px}
 .sim .dato{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .sim .valor{font-family:var(--mono);font-variant-numeric:tabular-nums;word-break:break-all;flex:1}
@@ -541,7 +548,7 @@ return sinUsar.concat(usadas.slice(0, MAX_USADAS)); // solo las 100 usadas mas r
 
 /* las que estan copiadas ahora mismo, de la mas antigua a la mas nueva */
 function amarillas() {
-return sims.filter(function (s) { return s.estado === 'marcada'; })
+return sims.filter(function (s) { return s.estado === 'marcada' && !estaBloqueada(s); })
 .sort(function (a, b) { return (a.marcadaEn || 0) - (b.marcadaEn || 0); });
 }
 
@@ -609,6 +616,16 @@ bAccion.hidden = true;
 pie.appendChild(bAccion);
 card.appendChild(pie);
 
+logo.draggable = false;
+logo.title = '3 clics: bloquear o desbloquear la SIM';
+let clics = 0, ultimoClic = 0;
+logo.onclick = function () {
+const ahora = Date.now();
+clics = ahora - ultimoClic < 600 ? clics + 1 : 1;
+ultimoClic = ahora;
+if (clics === 3) { clics = 0; ultimoClic = 0; bloquear(t.sim.iccid); }
+};
+
 const t = { card: card, tel: tel, icc: icc, est: est, punto: punto, txtEst: txtEst, bAccion: bAccion, cuando: cuando, sim: s };
 
 /* los botones se crean una vez y ya no se destruyen nunca */
@@ -635,8 +652,9 @@ return 'Usada el ' + dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + '/' + d.ge
 
 function actualizarTarjeta(t, s) {
 t.sim = s;
-const guardando = enVuelo.has(s.iccid);
-const clase = 'sim ' + s.estado;
+const guardando = enVuelo.has(s.iccid) || bloqEnVuelo.has(s.iccid);
+const bloq = estaBloqueada(s);
+const clase = 'sim ' + s.estado + (bloq ? ' bloqueada' : '');
 if (t.card.className !== clase) t.card.className = clase;
 
 const tel = s.tel || '—';
@@ -653,23 +671,24 @@ const motivo = bloqueado ? motivoBloqueo(s) : '';
 const sinTel = s.tel === SIN_TEL;
 const txtTel = sinTel ? 'Editar' : 'Copiar';
 if (t.tel.btn.textContent !== txtTel) t.tel.btn.textContent = txtTel;
-t.tel.btn.hidden = !s.tel;
+t.tel.btn.hidden = !s.tel || (bloq && !sinTel);
 t.tel.btn.disabled = bloqueado && !sinTel;
 t.tel.btn.title = sinTel ? 'Poner el número bueno' : motivo;
-t.icc.btn.hidden = !s.iccid || s.estado !== 'marcada';
+t.icc.btn.hidden = !s.iccid || s.estado !== 'marcada' || bloq;
 t.icc.btn.disabled = bloqueado;
 t.icc.btn.title = motivo;
 
 const claseEst = 'estado ' + s.estado;
 if (t.est.className !== claseEst) t.est.className = claseEst;
 t.punto.className = guardando ? 'punto girando' : 'punto';
-const texto = guardando ? 'Guardando…' : (TEXTO_ESTADO[s.estado] || s.estado);
+const texto = guardando ? 'Guardando…' : (bloq ? 'Bloqueada · en espera' : (TEXTO_ESTADO[s.estado] || s.estado));
 if (t.txtEst.nodeValue !== texto) t.txtEst.nodeValue = texto;
 
 let tb = '', tc = '';
 if (s.estado === 'pendiente') { tb = 'SIM llamada?'; tc = ''; }
 else if (s.estado === 'usada') { tb = 'Recuperar SIM'; tc = 'sec'; }
 else if (s.estado === 'marcada') { tb = 'Cancelar'; tc = 'sec'; }
+if (bloq) tb = ''; // bloqueada: no se puede hacer nada con ella
 t.bAccion.hidden = !tb;
 if (tb) {
 if (t.bAccion.textContent !== tb) t.bAccion.textContent = tb;
@@ -705,12 +724,13 @@ pintarCuenta();
 function pintarCuenta() {
 if (!sims.length) { $('cuenta').textContent = ''; return; }
 const disponibles = sims.filter(function (s) {
-return s.estado === 'libre' || s.estado === 'marcada';
+return (s.estado === 'libre' || s.estado === 'marcada') && !estaBloqueada(s);
 }).length;
+const bloqueadas = sims.filter(estaBloqueada).length;
 const pend = sims.filter(function (s) { return s.estado === 'pendiente'; }).length;
 const usadas = sims.filter(function (s) { return s.estado === 'usada'; }).length;
 const porVerif = sims.filter(function (s) { return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada; }).length;
-$('cuenta').textContent = disponibles + ' sims disponibles · ' + pend + ' por llamar · ' + porVerif + ' por verificar · ' + (sinReg === null ? '' : sinReg + ' sin registrar · ') + usadas + ' usadas';
+$('cuenta').textContent = disponibles + ' sims disponibles · ' + (bloqueadas ? bloqueadas + ' bloqueada' + (bloqueadas > 1 ? 's' : '') + ' · ' : '') + pend + ' por llamar · ' + porVerif + ' por verificar · ' + (sinReg === null ? '' : sinReg + ' sin registrar · ') + usadas + ' usadas';
 }
 
 /* si hay dos o mas copiadas a la vez, todas las webs abiertas lo avisan */
@@ -740,6 +760,36 @@ en la tarjeta (antes era un doble clic, y por eso al insistir se deshacia). */
 function buscar(iccid) {
 for (var i = 0; i < sims.length; i++) if (sims[i].iccid === iccid) return sims[i];
 return null;
+}
+
+/* ---------- bloquear / desbloquear con 3 clics en el logo ----------
+Se guarda en la hoja (columna Bloqueada de Prepago): lo ven todos los PC. */
+const bloqEnVuelo = new Set();
+function estaBloqueada(s) { return !!s.bloqueada && s.estado !== 'usada'; }
+const AVISO_BLOQ = 'Esa SIM está bloqueada, ahora mismo no se puede usar.';
+async function bloquear(iccid) {
+const s = buscar(iccid);
+if (!s || bloqEnVuelo.has(iccid)) return;
+if (s.estado === 'usada') { decir('Esa SIM ya está usada, no hace falta bloquearla.', 'mal'); return; }
+const v = s.bloqueada ? 0 : 1;
+s.bloqueada = v;
+bloqEnVuelo.add(iccid);
+pintar();
+let r = null;
+for (let i = 0; i < 2 && !(r && r.ok); i++) {
+try { r = await llamar({ fn: 'bloquearSim', iccid: iccid, v: v }, 25000); } catch (e) {}
+}
+bloqEnVuelo.delete(iccid);
+const viva = buscar(iccid);
+if (r && r.ok) {
+if (viva) viva.bloqueada = v;
+decir('SIM ' + (s.tel || iccid) + (v ? ' bloqueada. 3 clics en el logo para desbloquearla.' : ' desbloqueada, ya se puede usar.'), 'bien');
+} else {
+if (viva) viva.bloqueada = v ? 0 : 1;
+decir('No se ha podido guardar el bloqueo en la hoja. Vuelve a intentarlo.', 'mal');
+}
+pintar();
+cargar(false);
 }
 
 /* ---------- poner el numero a una SIM que entro como 000000000 ---------- */
@@ -791,6 +841,7 @@ async function pulsarTelefono(iccid) {
 const s = buscar(iccid);
 if (!s) return;
 if (s.tel === SIN_TEL) { editarTelefono(iccid); return; }
+if (estaBloqueada(s)) { decir(AVISO_BLOQ, 'mal'); return; }
 if (s.estado === 'usada') {
 decir('Esa SIM ya está usada. Pulsa "Recuperar SIM" si la necesitas otra vez.', 'mal');
 return;
@@ -810,6 +861,7 @@ else if (s.estado !== 'marcada') decir('Teléfono ' + s.tel + ' copiado.', 'bien
 async function copiarIccid(iccid) {
 const s = buscar(iccid);
 if (!s) return;
+if (estaBloqueada(s)) { decir(AVISO_BLOQ, 'mal'); return; }
 if (s.estado === 'usada') {
 decir('Esa SIM ya está usada. Pulsa "Recuperar SIM" si la necesitas otra vez.', 'mal');
 return;
@@ -887,6 +939,12 @@ if (turno.get(iccid) !== n) return; // ya has pulsado otra cosa despues: manda e
 enVuelo.delete(iccid);
 if (r && r.ok) { ver = r.ver || ver; pintar(); return; }
 const s = buscar(iccid);
+if (r && r.error === 'bloqueada') { // la ha bloqueado otro PC y aqui aun no se veia
+if (s) { s.estado = antes.e; s.usadaEn = antes.u; s.marcadaEn = antes.m; s.bloqueada = 1; }
+pintar();
+decir('¡No la uses! Esa SIM la acaban de bloquear.', 'mal');
+return;
+}
 if (s) { s.estado = antes.e; s.usadaEn = antes.u; s.marcadaEn = antes.m; }
 pintar();
 decir('No se ha podido guardar el cambio en la hoja. Vuelve a pulsar.', 'mal');
@@ -956,7 +1014,7 @@ document.head.appendChild(s);
 }
 $('btn-qr').onclick = async function () {
 const tels = sims.filter(function (s) {
-return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && s.tel !== SIN_TEL && /^[0-9]{9}$/.test(s.tel || '');
+return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && !estaBloqueada(s) && s.tel !== SIN_TEL && /^[0-9]{9}$/.test(s.tel || '');
 }).map(function (s) { return s.tel; });
 if (!tels.length) { decir('No hay ninguna SIM activada y sin usar pendiente de la V.', 'bien'); return; }
 const url = location.origin + '/movistar/llamar.html#' + tels.join('-');
@@ -1032,6 +1090,7 @@ const viejo = previos.get(n.iccid);
 if (!viejo) { combinadas.push(n); return; }
 viejo.tel = n.tel;
     viejo.verificada = n.verificada || 0;
+if (!bloqEnVuelo.has(n.iccid)) viejo.bloqueada = n.bloqueada || 0;
 if (!enVuelo.has(n.iccid)) {
 viejo.estado = n.estado;
 viejo.usadaEn = n.usadaEn || 0;
