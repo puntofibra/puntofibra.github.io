@@ -241,6 +241,21 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 </div>
 </div>
 </div>
+<div id="edtel" hidden>
+<div class="agregar-caja" style="width:min(420px,92vw)">
+<h2>Poner el teléfono</h2>
+<p>Número que has averiguado con la llamada para la ICCID<br><b id="edtel-iccid"></b></p>
+<input id="edtel-num" inputmode="numeric" autocomplete="off" maxlength="15" placeholder="600000000">
+<div id="edtel-info"></div>
+<div class="agregar-botones">
+<button type="button" id="edtel-cancelar" class="sec">Cancelar</button>
+<button type="button" id="edtel-guardar">Guardar</button>
+</div>
+</div>
+</div>
+<style>#edtel{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}#edtel[hidden]{display:none}
+#edtel-num{width:100%;box-sizing:border-box;font:600 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px;text-align:center;padding:12px;border-radius:10px;border:1px solid #3a3546;background:#17151c;color:#ece8f0}
+#edtel-info{min-height:22px;margin-top:10px;font-size:14px;color:#ff6b5e}</style>
 <style>#qrllamar{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}#qrllamar[hidden]{display:none}</style>
 
 <div id="pausa" hidden>
@@ -510,6 +525,10 @@ marcada: 'Teléfono copiado · falta copiar el ICCID',
 usada: 'Usada'
 };
 
+/* ticket que vino sin numero: se guarda asi hasta que se averigua con la llamada.
+   Es el unico telefono que puede repetirse en varias SIM */
+const SIN_TEL = '000000000';
+
 const tarjetas = new Map(); // iccid -> trozos del DOM de esa tarjeta
 
 const MAX_USADAS = 100;
@@ -631,9 +650,12 @@ if (t.cuando.textContent !== txtCuando) t.cuando.textContent = txtCuando;
 
 const bloqueado = s.estado === 'pendiente' || s.estado === 'usada';
 const motivo = bloqueado ? motivoBloqueo(s) : '';
+const sinTel = s.tel === SIN_TEL;
+const txtTel = sinTel ? 'Editar' : 'Copiar';
+if (t.tel.btn.textContent !== txtTel) t.tel.btn.textContent = txtTel;
 t.tel.btn.hidden = !s.tel;
-t.tel.btn.disabled = bloqueado;
-t.tel.btn.title = motivo;
+t.tel.btn.disabled = bloqueado && !sinTel;
+t.tel.btn.title = sinTel ? 'Poner el número bueno' : motivo;
 t.icc.btn.hidden = !s.iccid || s.estado !== 'marcada';
 t.icc.btn.disabled = bloqueado;
 t.icc.btn.title = motivo;
@@ -720,9 +742,55 @@ for (var i = 0; i < sims.length; i++) if (sims[i].iccid === iccid) return sims[i
 return null;
 }
 
+/* ---------- poner el numero a una SIM que entro como 000000000 ---------- */
+let editando = '';
+function editarTelefono(iccid) {
+editando = iccid;
+$('edtel-iccid').textContent = iccid;
+$('edtel-num').value = '';
+$('edtel-info').textContent = '';
+$('edtel-guardar').disabled = false;
+$('edtel').hidden = false;
+setTimeout(function () { $('edtel-num').focus(); }, 50);
+}
+async function guardarTelefono() {
+if ($('edtel-guardar').disabled) return;
+const iccid = editando;
+const tel = $('edtel-num').value.replace(/[^0-9]/g, '').replace(/^(0034|34)(?=[0-9]{9}$)/, '');
+if (!/^[67][0-9]{8}$/.test(tel)) { $('edtel-info').textContent = 'Pon un móvil de 9 cifras que empiece por 6 o 7'; return; }
+$('edtel-guardar').disabled = true;
+$('edtel-info').textContent = 'Guardando…';
+let r = null;
+try { r = await llamar({ fn: 'editarTel', iccid: iccid, tel: tel }, 30000); } catch (e) {}
+const abierto = !$('edtel').hidden && editando === iccid;
+if (r && r.ok) {
+const s = buscar(iccid);
+if (s) s.tel = tel;
+pintar();
+if (abierto) $('edtel').hidden = true;
+decir('Teléfono ' + tel + ' guardado.', 'bien');
+cargar(false);
+return;
+}
+const error = r && r.error;
+const txt = error === 'telefono_repetido' ? 'Ese teléfono ya lo tiene otra SIM' :
+error === 'ya_tiene_telefono' ? 'Esta SIM ya tiene un número puesto' :
+'No se ha podido guardar. Inténtalo otra vez.';
+if (error === 'ya_tiene_telefono') cargar(false);
+if (abierto) { $('edtel-info').textContent = txt; $('edtel-guardar').disabled = false; }
+else decir(txt, 'mal');
+}
+$('edtel-guardar').onclick = guardarTelefono;
+$('edtel-cancelar').onclick = function () { $('edtel').hidden = true; };
+$('edtel-num').addEventListener('keydown', function (e) {
+if (e.key === 'Enter') guardarTelefono();
+else if (e.key === 'Escape') $('edtel').hidden = true;
+});
+
 async function pulsarTelefono(iccid) {
 const s = buscar(iccid);
 if (!s) return;
+if (s.tel === SIN_TEL) { editarTelefono(iccid); return; }
 if (s.estado === 'usada') {
 decir('Esa SIM ya está usada. Pulsa "Recuperar SIM" si la necesitas otra vez.', 'mal');
 return;
@@ -837,20 +905,36 @@ v.lastChild.nodeValue = texto || (bien ? 'En directo' : 'Sin conexión');
 /* ---------- agregar SIMs pegando el ticket (sistema nuevo: pestaña "Altas web") ---------- */
 function sacarSims(texto) {
 const pares = [], vistos = {};
-let iccid = '';
+let iccid = '', activada = false, esperaNum = false;
+function meter(tel) {
+const v = vistos[iccid];
+if (!v) { vistos[iccid] = { iccid: iccid, tel: tel }; pares.push(vistos[iccid]); }
+else if (v.tel === SIN_TEL) v.tel = tel;
+iccid = ''; activada = false; esperaNum = false;
+}
+/* se acaba el ticket: si la activacion salio bien pero no trae numero, entra como 000000000 */
+function cerrar() { if (iccid && activada) meter(SIN_TEL); iccid = ''; activada = false; esperaNum = false; }
 String(texto || '').split(/\r?\n/).forEach(function (linea) {
 const dig = linea.replace(/[^0-9]/g, '');
-if (/^89[0-9]{16,18}$/.test(dig)) { iccid = dig; return; }
+if (/^89[0-9]{16,18}$/.test(dig)) { cerrar(); iccid = dig; return; }
+if (!iccid) return;
 const m = linea.match(/activado[^0-9]{0,4}([0-9]{9})/i);
-if (m && iccid) { if (!vistos[iccid]) { vistos[iccid] = 1; pares.push({ iccid: iccid, tel: m[1] }); } iccid = ''; }
+if (m) { meter(m[1]); return; }
+if (esperaNum && /^[67][0-9]{8}$/.test(linea.trim())) { meter(linea.trim()); return; }
+if (/activado/i.test(linea)) { activada = true; esperaNum = true; return; }
+if (/activaci[oó]n\s+realizada/i.test(linea)) { activada = true; return; }
+if (/operaci[oó]n\s+realizada|^\s*PUNTOFIBRA/i.test(linea)) cerrar();
 });
+cerrar();
 return pares;
 }
 function infoAgregar(txt, tono) { const i = $('agregar-info'); i.textContent = txt; i.className = tono || ''; }
 function revisarAgregar() {
-const n = sacarSims($('agregar-texto').value).length;
+const pares = sacarSims($('agregar-texto').value);
+const n = pares.length;
+const sin = pares.filter(function (p) { return p.tel === SIN_TEL; }).length;
 if (!$('agregar-texto').value.trim()) infoAgregar('');
-else infoAgregar(n ? 'Detectadas ' + n + ' SIM' + (n > 1 ? 's' : '') : 'No encuentro ningún ICCID con su teléfono activado', n ? 'bien' : 'mal');
+else infoAgregar(n ? 'Detectadas ' + n + ' SIM' + (n > 1 ? 's' : '') + (sin ? ' · ' + sin + ' sin número, se guarda' + (sin > 1 ? 'n' : '') + ' como ' + SIN_TEL : '') : 'No encuentro ningún ICCID activado', n ? 'bien' : 'mal');
 $('agregar-aceptar').disabled = !n;
 }
 $('btn-agregar').onclick = function () {
@@ -872,7 +956,7 @@ document.head.appendChild(s);
 }
 $('btn-qr').onclick = async function () {
 const tels = sims.filter(function (s) {
-return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && /^[0-9]{9}$/.test(s.tel || '');
+return (s.estado === 'libre' || s.estado === 'marcada') && !s.verificada && s.tel !== SIN_TEL && /^[0-9]{9}$/.test(s.tel || '');
 }).map(function (s) { return s.tel; });
 if (!tels.length) { decir('No hay ninguna SIM activada y sin usar pendiente de la V.', 'bien'); return; }
 const url = location.origin + '/movistar/llamar.html#' + tels.join('-');
