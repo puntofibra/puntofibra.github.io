@@ -199,7 +199,9 @@ var hechas = {}; // tel -> 'ok' | 'mal'
 try { hechas = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (e) {}
 var porTel = {}; // tel -> iccid (se pide al servidor)
 var filas = {};
-function guardarHechas() { try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); } catch (e) {} }
+var horas = {}; // tel -> cuando se verifico o descarto
+try { horas = JSON.parse(localStorage.getItem(CLAVE + '_t') || '{}') || {}; } catch (e) {}
+function guardarHechas() { try { localStorage.setItem(CLAVE, JSON.stringify(hechas)); localStorage.setItem(CLAVE + '_t', JSON.stringify(horas)); } catch (e) {} }
 function info() {
   var v = 0, d = 0;
   nums.forEach(function (n) { if (hechas[n] === 'ok') v++; else if (hechas[n] === 'mal') d++; });
@@ -220,6 +222,19 @@ nums.forEach(function (n, i) {
   filas[n] = li; pintarFila(n);
 });
 info();
+
+/* a los 5 minutos de verificarla o descartarla, la SIM desaparece de la lista */
+function limpiarHechas() {
+  var ahora = Date.now(), cambio = false;
+  Object.keys(hechas).forEach(function (n) {
+    if (!horas[n]) { horas[n] = ahora; cambio = true; }
+    if (ahora - horas[n] > 5 * 60 * 1000 && filas[n] && filas[n].parentNode) filas[n].remove();
+  });
+  if (cambio) guardarHechas();
+  if (nums.length && !$('lista').children.length) $('lista').innerHTML = '<div class="vacio">Ya has llamado a todas. Vuelve a abrir «Verificar SIMs» para ver si hay nuevas.</div>';
+}
+limpiarHechas();
+setInterval(limpiarHechas, 20000);
 
 /* ---------- ventana despues de llamar ---------- */
 var actual = null, accion = null;
@@ -255,7 +270,7 @@ $('b-confirmar').onclick = async function () {
       ? await llamar({ fn: 'verificarSim', iccid: iccid, v: '1' })
       : await llamar({ fn: 'estadoSim', iccid: iccid, estado: 'usada' });
     if (!r || !r.ok) throw new Error((r && r.error) || 'sin respuesta');
-    hechas[n] = accion; guardarHechas(); pintarFila(n); info();
+    hechas[n] = accion; horas[n] = Date.now(); guardarHechas(); pintarFila(n); info();
     $('pregunta').hidden = true; actual = null;
   } catch (e) {
     $('acc-error').textContent = 'No se pudo guardar: ' + e.message + '. Vuelve a confirmar.';
