@@ -16,7 +16,10 @@
 [hidden]{display:none !important}
 html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,sans-serif}
 
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:22px 26px 10px}
+/* cabecera fija: siempre a la vista al subir o bajar */
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 26px 12px;
+position:sticky;top:0;z-index:8;background:var(--fondo);box-shadow:0 6px 14px rgba(0,0,0,.35)}
+header .aviso{flex:0 0 100%;padding:0}
 header h1{font-size:21px;margin:0}
 header .cuenta{color:var(--tenue);font-size:14px}
 header .der{margin-left:auto;display:flex;gap:8px}
@@ -223,6 +226,7 @@ color:var(--ambar);font:700 24px/52px system-ui,sans-serif}
 <button type="button" id="btn-qr" class="btn-agregar">Verificar SIMs</button>
 <span class="vivo" id="vivo"><span class="latido"></span>En directo</span>
 </div>
+<p class="aviso" id="aviso">Cargando…</p>
 </header>
 
 <div id="agregar" hidden>
@@ -283,8 +287,6 @@ en <b id="pausa-min">30</b> minutos.<br>Lo que ves puede estar anticuado.</p>
 <div class="chips" id="alertaChips"></div>
 </div>
 </div>
-
-<p class="aviso" id="aviso">Cargando…</p>
 
 <div class="rejilla" id="rejilla"></div>
 <div class="vacio" id="vacio" hidden>
