@@ -449,6 +449,10 @@
         it.querySelector('span').textContent = d.nombre + (d.admin ? ' ⭐' : '') + (d.yo ? ' (este)' : '');
         it.querySelector('small').textContent = d.ultimo ? new Date(d.ultimo).toLocaleDateString('es-ES') : '';
         if (!d.yo) {
+          const p = document.createElement('button'); p.className = 'pausa' + (d.pausado ? ' off' : '');
+          p.textContent = d.pausado ? '⏸ Pausado' : '▶ Activo';
+          p.onclick = async () => { try { await api('pausar', { id: d.id, on: !d.pausado }); toast(d.pausado ? d.nombre + ' activado' : d.nombre + ' pausado'); listarDisp(); } catch (e) { toast(e.message); } };
+          it.appendChild(p);
           const b = document.createElement('button'); b.textContent = 'Revocar';
           b.onclick = async () => { if (!confirm('¿Quitar ' + d.nombre + '?')) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(b);
