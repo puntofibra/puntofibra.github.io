@@ -61,32 +61,34 @@
     } catch (e) {}
   }
   try { cargarVoz(); speechSynthesis.onvoiceschanged = cargarVoz; } catch (e) {}
-  const FRASES = {"¿Algo más, jefe?": "f00", "Primero pon el VIN en Ajustes": "f01", "Despertando el coche": "f02", "El coche duerme, lo despierto": "f03", "¡Aquí tienes el estado, jefe!": "f04", "Toca la tarjeta-llave en la consola central": "f05", "¡Emparejado! Ya soy tu llave": "f06", "Conectando con Tesla": "f07", "¡Conectado con tu Tesla por internet!": "f08", "¡Este móvil ya es un mando!": "f09", "No pude cargar el protocolo": "f10", "¡Bienvenido! Te uno al mando": "f11", "¡Hola, jefe! Empieza en Ajustes": "f12", "Preparando para conducir": "f13", "Abriendo": "f14", "Cerrando": "f15", "Abriendo maletero": "f16", "Abriendo frunk": "f17", "Pitando": "f18", "Encendiendo luces": "f19", "Encendiendo clima": "f20", "Apagando clima": "f21", "Activando carga": "f22", "Parando carga": "f23", "Soltando cable": "f24", "¡Coche listo! Pisa el freno y a rodar": "f25", "¡Abierto!": "f26", "¡Cerrado y seguro!": "f27", "¡Maletero abierto!": "f28", "¡Frunk abierto!": "f29", "¡Pi-piii!": "f30", "¡Luces!": "f31", "Clima en marcha": "f32", "Clima apagado": "f33", "¡Cargando!": "f34", "Carga parada": "f35", "¡Cable suelto! Ya puedes quitarlo": "f36", "¡Hola, jefe! Ya puedo hablar.": "f37", "Algo ha fallado": "f38", "Ya estaba cargando": "f39", "No estaba cargando": "f40", "La batería ya está cargada": "f41", "El coche no despierta. Puede tener poca cobertura, prueba en un momento": "f42"};
+  const FRASES = {"¿Algo más, jefe?": "v00", "Primero pon el VIN en Ajustes": "v01", "Despertando el coche": "v02", "El coche duerme, lo despierto": "v03", "¡Aquí tienes el estado, jefe!": "v04", "Conectando con Tesla": "v05", "¡Conectado con tu Tesla por internet!": "v06", "¡Este móvil ya es un mando!": "v07", "¡Bienvenido! Te uno al mando": "v08", "¡Hola, jefe! Empieza en Ajustes": "v09", "¡Hola, jefe! Ya puedo hablar.": "v10", "Preparando para conducir": "v11", "Abriendo": "v12", "Cerrando": "v13", "Abriendo maletero": "v14", "Abriendo frunk": "v15", "Pitando": "v16", "Encendiendo luces": "v17", "Encendiendo clima": "v18", "Apagando clima": "v19", "Activando carga": "v20", "Parando carga": "v21", "Soltando cable": "v22", "¡Coche listo! Pisa el freno y a rodar": "v23", "¡Abierto!": "v24", "¡Cerrado y seguro!": "v25", "¡Maletero abierto!": "v26", "¡Frunk abierto!": "v27", "¡Pi-piii!": "v28", "¡Luces!": "v29", "Clima en marcha": "v30", "Clima apagado": "v31", "¡Cargando!": "v32", "Carga parada": "v33", "¡Cable suelto! Ya puedes quitarlo": "v34", "Ya estaba cargando": "v35", "No estaba cargando": "v36", "La batería ya está cargada": "v37", "Algo ha fallado": "v38", "El coche no despierta. Puede tener poca cobertura, prueba en un momento": "v39", "El coche no responde": "v40", "El coche está ocupado, prueba otra vez": "v41", "El coche no respondió a tiempo": "v42", "El coche no reconoce esta llave (¿está emparejada?)": "v43", "Esta llave no tiene permiso para esto": "v44", "La orden caducó": "v45", "No se pudo sincronizar con el coche": "v46", "*rechazada": "v47", "Sesión de Tesla caducada, vuelve a intentarlo": "v48", "No tienes permiso para arrancar el coche. Pídeselo al dueño": "v49", "Tu acceso al coche está pausado ahora mismo. Pídeselo al dueño": "v50", "Este móvil ha sido revocado": "v51", "Este móvil no está dado de alta": "v52", "El QR ha caducado. Genera otro en el móvil principal": "v53", "Contraseña incorrecta": "v54", "Ese código no es de LUCAS DRIVE": "v55", "Solo el móvil principal puede hacer esto": "v56", "Desbloquea primero": "v57", "*sinred": "v58"};
   const normFrase = t => t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '').replace(/\s+/g, ' ').trim();
   let audioLucas = null;
+  function fraseGrabada(t) {
+    const k = normFrase(t);
+    if (FRASES[k]) return FRASES[k];
+    if (/^(El coche dice|El coche rechazó|Error del coche|Operación de llave)/.test(k)) return FRASES['*rechazada'];
+    if (/fetch|network|red|conexión|internet/i.test(k) && !/Tesla por internet/.test(k)) return FRASES['*sinred'];
+    if (/^(Tesla|Algo)/.test(k)) return FRASES['Algo ha fallado'];
+    return null;
+  }
   function hablar(t) {
-    if (LS.get('voz', true) === false || !('speechSynthesis' in window) || !t) return;
-    const limpio = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '...').trim();
-    if (!limpio) return;
-    try { // pitido robótico antes de hablar
-      const ac = hablar.ac || (hablar.ac = new (window.AudioContext || window.webkitAudioContext)());
-      const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'square'; o.frequency.setValueAtTime(880, t0); o.frequency.setValueAtTime(1320, t0 + .06); o.frequency.setValueAtTime(660, t0 + .12);
-      g.gain.setValueAtTime(.04, t0); g.gain.setValueAtTime(0, t0 + .18);
-      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + .2);
-    } catch (e) {}
-    const f = LS.get('vozGrabada', false) ? FRASES[normFrase(t)] : null;
+    if (LS.get('voz', true) === false || !t) return;
+    const f = fraseGrabada(t);
     if (f) {
       try { speechSynthesis.cancel(); } catch (e) {}
       try { if (audioLucas) audioLucas.pause(); audioLucas = new Audio('voz/' + f + '.mp3'); audioLucas.volume = 1; audioLucas.play().catch(() => {}); } catch (e) {}
       return;
     }
+    if (!('speechSynthesis' in window)) return;
+    const limpio = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '...').trim();
+    if (!limpio) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(limpio.replace(/([,.!?¿¡])\s*/g, '$1 ').replace(/\s+/g, ' '));
+      const u = new SpeechSynthesisUtterance(limpio);
       u.lang = 'es-ES'; if (vozES) u.voice = vozES;
-      u.pitch = 0.3; u.rate = 0.92;
-      setTimeout(() => speechSynthesis.speak(u), 220);
+      u.pitch = 0.8; u.rate = 1;
+      speechSynthesis.speak(u);
     } catch (e) {}
   }
 
@@ -802,7 +804,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 37;
+  const APP_V = 38;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
