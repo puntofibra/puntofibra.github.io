@@ -596,7 +596,8 @@
   // ---------- ajustes ----------
   function openSheet() { $('sheet').classList.add('open'); refreshSettings(); }
   function closeSheet() { $('sheet').classList.remove('open'); pararCam(); }
-  // ── Bloqueo con huella / PIN del propio móvil (solo invitados) ──
+  // ── Bloqueo con huella / PIN del propio móvil (admin e invitados) ──
+  const protegido = () => !!(LS.get('devToken') || LS.get('bleKey') || LS.get('netKey'));
   const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const ub64u = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((s.length+3)%4)), c => c.charCodeAt(0));
   const BIO = {
@@ -615,7 +616,7 @@
         LS.set('bioId', b64u(c.rawId)); return true;
       } catch (e) { return false; }
     },
-    bloquear() { if (!invitado() || !LS.get('bioId')) return; this.bloqueado = true; $('candado').classList.remove('hidden'); },
+    bloquear() { if (!protegido() || !LS.get('bioId')) return; this.bloqueado = true; $('candado').classList.remove('hidden'); },
     async pedir() {
       if (!this.bloqueado || this.pidiendo) return;
       this.pidiendo = true; $('candadoMsg').textContent = 'Usa tu huella, cara o PIN del móvil';
@@ -630,7 +631,7 @@
     },
     async asegurar() {
       // invitados antiguos sin huella registrada: la registramos una vez
-      if (!invitado()) return;
+      if (!protegido()) return;
       if (!LS.get('bioId')) { if (await this.registrar(LS.get('nombre') || deviceName())) toast('🔒 Mando protegido con tu huella o PIN'); return; }
       this.bloquear(); this.pedir();
     }
