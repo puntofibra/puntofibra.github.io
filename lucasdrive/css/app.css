@@ -239,3 +239,5 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .velo-num{font-family:Orbitron;font-size:24px;font-weight:800;color:#eafff6;text-shadow:0 0 10px #3dffb0,0 0 22px rgba(29,255,160,.6);min-width:2.2ch;text-align:right;font-variant-numeric:tabular-nums}
 .velo-u{font-family:Orbitron;font-size:11px;color:var(--g);letter-spacing:.08em}
 .velo-m{margin-left:6px;align-self:center;font-family:Orbitron;font-size:13px;font-weight:800;color:#02140c;background:var(--g);border-radius:6px;padding:1px 7px;box-shadow:0 0 8px #3dffb0}
+.velo.pausa{opacity:.55}
+.velo.pausa::after{content:"Toca para actualizar";position:absolute;left:0;right:0;top:100%;margin-top:4px;text-align:center;font-size:11px;color:var(--g);white-space:nowrap}

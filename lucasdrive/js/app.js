@@ -526,6 +526,13 @@
   }
   // ── Modo en marcha: velocidad en tiempo real + animación ──
   let pollMarcha = null, veloMostrada = 0, veloAnim = 0;
+  // Solo se lee la velocidad si alguien está mirando: app visible y tocada en los últimos 2 minutos
+  let ultimoToque = Date.now();
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
+    const estabaPausado = Date.now() - ultimoToque >= 120000; ultimoToque = Date.now();
+    if (estabaPausado && pollMarcha) { $('velo').classList.remove('pausa'); if (NET.usable()) leerEstado(false); }
+  }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimoToque = Date.now(); });
   function actualizarConduccion(u) {
     const enMarcha = !dormido && u && (['D', 'R', 'N'].includes(u.marcha) || (u.velocidad || 0) > 0) && (Date.now() - (u.t || 0) < 60000);
     const car = $('car'), velo = $('velo');
@@ -545,7 +552,11 @@
     const ini = veloMostrada, t0 = performance.now();
     const paso = (t) => { const k = Math.min(1, (t - t0) / 900); veloMostrada = Math.round(ini + (v - ini) * (1 - Math.pow(1 - k, 3))); $('veloNum').textContent = veloMostrada; if (k < 1) veloAnim = requestAnimationFrame(paso); };
     veloAnim = requestAnimationFrame(paso);
-    if (!pollMarcha) pollMarcha = setInterval(() => { if (!document.hidden && NET.usable()) leerEstado(false); }, 10000);
+    if (!pollMarcha) pollMarcha = setInterval(() => {
+      const activo = !document.hidden && Date.now() - ultimoToque < 120000;
+      $('velo').classList.toggle('pausa', !activo);
+      if (activo && NET.usable()) leerEstado(false);
+    }, 10000);
   }
   async function leerEstado(despertar) {
     if (false && BLE.connected()) {
@@ -865,7 +876,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 44;
+  const APP_V = 45;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
