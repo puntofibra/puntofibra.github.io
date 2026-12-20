@@ -66,13 +66,13 @@
     $('log').prepend(d); while ($('log').children.length > 30) $('log').lastChild.remove();
   }
   // ── Diálogos propios (sustituyen confirm/prompt del navegador) ──
-  function dialogo({ titulo, texto, ok = 'Aceptar', cancelar = 'Cancelar', tipo = '', campo = null, img = 'img/lucas-llave.webp' }) {
+  function dialogo({ titulo, texto, ok = 'Aceptar', cancelar = 'Cancelar', tipo = '', campo = null, icono = '', img = 'img/lucas-llave.webp' }) {
     return new Promise(res => {
       const d = $('dlg'); d.className = 'dlg show ' + tipo;
       $('dlgImg').src = img; $('dlgTit').textContent = titulo || ''; $('dlgTxt').textContent = texto || '';
       const inp = $('dlgIn'); inp.classList.toggle('hidden', !campo);
       if (campo) { inp.type = campo.tipo || 'text'; inp.value = campo.valor || ''; inp.placeholder = campo.placeholder || ''; setTimeout(() => inp.focus(), 80); }
-      $('dlgOk').textContent = ok; $('dlgNo').textContent = cancelar; $('dlgNo').classList.toggle('hidden', !cancelar);
+      $('dlgOk').textContent = ok; if (icono) $('dlgOk').insertAdjacentHTML('afterbegin', icono); $('dlgNo').textContent = cancelar; $('dlgNo').classList.toggle('hidden', !cancelar);
       const fin = v => { d.className = 'dlg'; $('dlgOk').onclick = $('dlgNo').onclick = inp.onkeydown = null; res(v); };
       $('dlgOk').onclick = () => fin(campo ? inp.value : true);
       $('dlgNo').onclick = () => fin(campo ? null : false);
@@ -255,7 +255,7 @@
 
   async function exec(cmdName, btn) {
     if (busy) return;
-    if (cmdName === 'drive' && !await confirmar('¿Arrancar el coche?', 'El coche quedará listo para conducir sin llave. Pisa el freno y en marcha.', { ok: '⏻ ARRANCAR', tipo: 'rojo', img: 'img/lucas-cargador.webp' })) return;
+    if (cmdName === 'drive' && !await confirmar('¿Arrancar el coche?', 'El coche quedará listo para conducir sin llave. Pisa el freno y en marcha.', { ok: 'ARRANCAR', icono: '<svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>', tipo: 'rojo', img: 'img/lucas-cargador.webp' })) return;
     if (!LS.get('vin')) { lucas('bad', 'Primero pon el VIN en Ajustes ⚙️'); openSheet(); return; }
     busy = true; btn && btn.classList.add('busy');
     lucas('busy', LABEL[cmdName] + '…');

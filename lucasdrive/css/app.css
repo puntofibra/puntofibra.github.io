@@ -194,3 +194,6 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .dlg.rojo h3{color:#ff4d85;text-shadow:0 0 10px #ff2d6f}
 .dlg.rojo .dlg-ok{background:linear-gradient(180deg,#ff4d85,#d9104f);color:#fff;box-shadow:0 0 16px rgba(255,45,111,.6)}
 .dlg.rojo .dlg-card img{filter:drop-shadow(0 0 12px rgba(255,45,111,.5))}
+
+.dlg-ok{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.dlg-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;flex:none}
