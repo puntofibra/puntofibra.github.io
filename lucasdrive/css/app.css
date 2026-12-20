@@ -57,6 +57,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 .lucas-wrap{position:relative;width:165px;flex:none;z-index:2}
 .lucas{position:relative;animation:hover 3.2s ease-in-out infinite}
+.lucas .ojo{position:absolute;inset:0;width:100%;opacity:0;pointer-events:none}
+.lucas:not(.idle) .ojo{display:none}
 .lucas img{width:100%;display:block;filter:drop-shadow(0 0 16px rgba(29,255,160,.35))}
 @keyframes hover{50%{transform:translateY(-10px)}}
 .fire{position:absolute;inset:0;pointer-events:none;z-index:-1}

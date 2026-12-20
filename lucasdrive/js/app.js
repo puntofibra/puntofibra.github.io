@@ -18,26 +18,33 @@
   let ready = false, mode = LS.get('mode', 'auto');
 
   // ---------- UI: Lucas, bocadillo, log ----------
-  const IMG = { idle: 'img/lucas-idle-1.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-vuela.webp' };
+  const IMG = { idle: 'img/lucas-ojos-1.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-vuela.webp' };
   // Boca de los 3 cañones en cada pose (% del ancho y alto de la imagen). null = la imagen ya trae fuego
   const FIRE = {
-    idle: { w: 9, p: [[34.2, 97.8], [49.6, 99.8], [64.6, 97.8]] },
+    idle: { w: 9, p: [[34.5, 97.7], [48.1, 99.8], [61.8, 97.7]] },
     busy: { w: 7.5, p: [[44.2, 91.1], [55.5, 94.5], [68.5, 92.7]] },
     ok: { w: 8, p: [[34.5, 92.0], [47.9, 94.0], [61.0, 91.9]] },
     bad: null
   };
-  // Animación de reposo: parpadeo y mirada (fotogramas 1-6)
+  // Parpadeo aleatorio en reposo: ojos abiertos (img principal) + medio cerrados + cerrados encima
   let idleTimer = null, idleOn = false;
-  const idleFrame = (n) => { $('lucasImg').src = 'img/lucas-idle-' + n + '.webp'; };
-  function idleLoop() {
-    if (!idleOn) return;
-    const seq = Math.random() < 0.25 ? [[2, 900], [1, 0]] : [[3, 70], [4, 110], [5, 70], [6, 120], [1, 0]];
-    let i = 0;
-    const step = () => { if (!idleOn) return; const [f, ms] = seq[i++]; idleFrame(f); if (i < seq.length) idleTimer = setTimeout(step, ms); else idleTimer = setTimeout(idleLoop, 2200 + Math.random() * 2500); };
-    step();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function eyes(n) { $('ojo2').style.opacity = n === 2 ? 1 : 0; $('ojo3').style.opacity = n === 3 ? 1 : 0; }
+  function blinkOnce(closedMs, done) {
+    eyes(2); setTimeout(() => { eyes(3); setTimeout(() => { eyes(2); setTimeout(() => { eyes(1); done && done(); }, rnd(45, 75)); }, closedMs); }, rnd(45, 75));
   }
-  function startIdle() { if (idleOn) return; idleOn = true; idleFrame(1); clearTimeout(idleTimer); idleTimer = setTimeout(idleLoop, 1800); }
-  function stopIdle() { idleOn = false; clearTimeout(idleTimer); }
+  function nextBlink() {
+    if (!idleOn) return;
+    idleTimer = setTimeout(() => {
+      if (!idleOn) return;
+      const r = Math.random();
+      if (r < 0.22) blinkOnce(rnd(80, 120), () => { idleTimer = setTimeout(() => idleOn && blinkOnce(rnd(80, 120), nextBlink), rnd(120, 220)); });   // doble
+      else if (r < 0.32) blinkOnce(rnd(280, 450), nextBlink);   // lento, como pensando
+      else blinkOnce(rnd(80, 140), nextBlink);                  // normal
+    }, Math.random() < 0.15 ? rnd(600, 1400) : rnd(2200, 6500));
+  }
+  function startIdle() { $('lucasImg').src = IMG.idle; eyes(1); $('lucas').classList.add('idle'); if (idleOn) return; idleOn = true; clearTimeout(idleTimer); nextBlink(); }
+  function stopIdle() { idleOn = false; clearTimeout(idleTimer); eyes(1); $('lucas').classList.remove('idle'); }
   function placeFire(mood) {
     const f = $('fire'), pos = FIRE[mood];
     f.classList.toggle('off', !pos);
@@ -574,7 +581,6 @@
   ['btnInstalar', 'btnInstalarMain'].forEach(id => $(id).onclick = instalar);
   ['btnCompartir', 'btnCompartirMain'].forEach(id => $(id).onclick = compartir);
   placeFire('idle'); startIdle();
-  [2, 3, 4, 5, 6].forEach(n => { const i = new Image(); i.src = 'img/lucas-idle-' + n + '.webp'; });
   ['img/lucas-llave.webp', 'img/lucas-cargador.webp', 'img/lucas-vuela.webp', 'img/coche-2.webp', 'img/coche-3.webp'].forEach(u => { const i = new Image(); i.src = u; });
   if (/iPhone|iPad/.test(navigator.userAgent)) $('iosHint').textContent = 'En iPhone se instala desde Safari: Compartir ⬆️ → «Añadir a pantalla de inicio». El Bluetooth no funciona en iPhone; usa internet.';
 
