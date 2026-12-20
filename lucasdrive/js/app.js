@@ -337,13 +337,17 @@
   const LABEL = { drive: 'Preparando para conducir', unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima', cargaOn: 'Activando carga', cargaOff: 'Parando carga', soltarCable: 'Soltando cable' };
   const DONE = { drive: '¡Coche listo! Pisa el freno y a rodar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado', cargaOn: '¡Cargando! ⚡', cargaOff: 'Carga parada 🔌', soltarCable: '¡Cable suelto! Ya puedes quitarlo 🔓' };
   let busy = false;
+  // El maletero trasero abre y cierra con la misma orden: el texto depende de cómo estaba
+  const maleteroAbierto = () => !!(ultimo && ultimo.maletero);
+  const txtBusy = (c) => c === 'trunk' && maleteroAbierto() ? 'Cerrando maletero' : LABEL[c];
+  const txtDone = (c) => c === 'trunk' && maleteroAbierto() ? '¡Maletero cerrado!' : DONE[c];
 
   async function exec(cmdName, btn) {
     if (busy) return;
     if (cmdName === 'drive' && !await confirmar('¿Arrancar el coche?', 'El coche quedará listo para conducir sin llave. Pisa el freno y en marcha.', { ok: 'ARRANCAR', icono: '<svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>', tipo: 'rojo', img: 'img/lucas-cargador.webp' })) return;
     if (!LS.get('vin')) { lucas('bad', 'Primero pon el VIN en Ajustes ⚙️'); openSheet(); return; }
     busy = true; btn && btn.classList.add('busy');
-    lucas('busy', LABEL[cmdName] + '…');
+    lucas('busy', txtBusy(cmdName) + '…');
     try {
       const order = pickOrder();
       if (!order.length) throw new Error('No hay ninguna vía lista: empareja por Bluetooth o activa internet en Ajustes');
@@ -354,7 +358,7 @@
           log((kind === 'ble' ? 'BT' : 'NET') + ' ✓ ' + LABEL[cmdName], 'o');
           anotar(cmdName, kind, true, '');
           success(cmdName, btn);
-          if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff', 'cargaOn', 'cargaOff'].includes(cmdName)) setTimeout(() => leerEstado(false), 2500);
+          if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff', 'cargaOn', 'cargaOff'].includes(cmdName)) { setTimeout(() => leerEstado(false), 2500); if (cmdName === 'trunk' || cmdName === 'frunk') setTimeout(() => leerEstado(false), 9000); }
           return;
         } catch (e) {
           const bien = benigno(cmdName, e.message);
@@ -406,7 +410,7 @@
       if (!e.offline) throw e;
       lucas('busy', 'El coche duerme, lo despierto…'); log('Coche dormido, despertando por internet');
       if (!await despertarCoche()) throw new Error(NO_DESPIERTA);
-      lucas('busy', LABEL[cmdName] + '…');
+      lucas('busy', txtBusy(cmdName) + '…');
       return await run('net', cmdName, { timeout: 30000 });
     }
   }
@@ -435,10 +439,12 @@
   }
   function success(cmdName, btn) {
     btn && flashBtn(btn, 'ok');
-    lucas('ok', DONE[cmdName]);
+    const cerrandoMaletero = cmdName === 'trunk' && maleteroAbierto();
+    lucas('ok', txtDone(cmdName));
+    if (cmdName === 'trunk' && ultimo) { ultimo = Object.assign({}, ultimo, { maletero: !cerrandoMaletero, t: Date.now() }); LS.set('ultimoEstado', ultimo); pintarEstado(ultimo, false); }
     const car = $('car');
     if (cmdName === 'flash') { let n = 0; const iv = setInterval(() => { car.classList.toggle('lights'); if (++n >= 6) { clearInterval(iv); car.classList.remove('lights'); } }, 300); }
-    if (cmdName === 'trunk') car.classList.add('trunk');
+    if (cmdName === 'trunk') car.classList.toggle('trunk', !cerrandoMaletero);
     if (cmdName === 'climaOn' || cmdName === 'unlock') { car.classList.add('lights'); setTimeout(() => car.classList.remove('lights'), 1500); }
     if (cmdName === 'honk') { car.classList.remove('honk'); void car.offsetWidth; car.classList.add('honk'); beep(); }
     if (cmdName === 'unlock') $('lockBadge').classList.add('open');
@@ -835,7 +841,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 41;
+  const APP_V = 42;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
