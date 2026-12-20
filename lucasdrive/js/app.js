@@ -113,6 +113,7 @@
       await rx.startNotifications();
       this.buf = new Uint8Array(0);
       log('Bluetooth conectado', 'o'); refreshLink();
+      setTimeout(() => leerEstado(false), 300);
     },
     onData(chunk) {
       if (Date.now() - this.lastRx > 1000) this.buf = new Uint8Array(0);
@@ -249,7 +250,9 @@
           if (kind === 'ble') await runBle(cmdName); else await runNet(cmdName);
           log((kind === 'ble' ? 'BT' : 'NET') + ' ✓ ' + LABEL[cmdName], 'o');
           anotar(cmdName, kind, true, '');
-          success(cmdName, btn); return;
+          success(cmdName, btn);
+          if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff'].includes(cmdName)) setTimeout(() => leerEstado(false), 2500);
+          return;
         } catch (e) {
           lastErr = e; log((kind === 'ble' ? 'BT' : 'NET') + ' ✗ ' + e.message, 'e');
           if (e.name === 'NotFoundError' && mode === 'auto') continue; // canceló el selector
@@ -308,7 +311,7 @@
     lucas('ok', DONE[cmdName]);
     const car = $('car');
     if (cmdName === 'flash') { let n = 0; const iv = setInterval(() => { car.classList.toggle('lights'); if (++n >= 6) { clearInterval(iv); car.classList.remove('lights'); } }, 300); }
-    if (cmdName === 'trunk') { car.classList.add('trunk'); setTimeout(() => car.classList.remove('trunk'), 6000); }
+    if (cmdName === 'trunk') car.classList.add('trunk');
     if (cmdName === 'climaOn' || cmdName === 'unlock') { car.classList.add('lights'); setTimeout(() => car.classList.remove('lights'), 1500); }
     if (cmdName === 'honk') { car.classList.remove('honk'); void car.offsetWidth; car.classList.add('honk'); beep(); }
     if (cmdName === 'unlock') $('lockBadge').classList.add('open');
@@ -357,6 +360,66 @@
       });
       if (j.hoja) { const a = document.createElement('a'); a.href = j.hoja; a.target = '_blank'; a.className = 'btn ghost'; a.textContent = 'Abrir hoja completa'; box.appendChild(a); }
     } catch (e) { box.innerHTML = '<p class="hint"></p>'; box.firstChild.textContent = e.message; }
+  }
+
+  // ---------- estado del coche ----------
+  let ultimo = LS.get('ultimoEstado', null), dormido = false;
+  function hace(t) {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 1 ? 'ahora' : m < 60 ? 'hace ' + m + ' min' : m < 1440 ? 'hace ' + Math.round(m / 60) + ' h' : 'hace ' + Math.round(m / 1440) + ' d';
+  }
+  function pintarEstado(e, esDormido) {
+    if (!e) return;
+    // mezcla lo nuevo con lo anterior (Bluetooth no trae batería)
+    ultimo = Object.assign({}, ultimo || {}, e); LS.set('ultimoEstado', ultimo);
+    dormido = !!esDormido;
+    const u = ultimo, box = $('estado'); box.classList.remove('hidden');
+    const chips = [];
+    chips.push(u.cerrado ? ['ok', '🔒 Cerrado'] : ['warn', '🔓 Abierto']);
+    if (u.maletero) chips.push(['warn', '🧳 Maletero abierto']);
+    if (u.frunk) chips.push(['warn', '🧳 Frunk abierto']);
+    if (u.puertas) chips.push(['warn', '🚪 Puerta abierta']);
+    if (u.ventanas) chips.push(['warn', '🪟 Ventanilla abierta']);
+    if (u.bateria != null) chips.push(['', '🔋 ' + u.bateria + '%' + (u.autonomia ? ' · ' + u.autonomia + ' km' : '')]);
+    if (u.cargando) chips.push(['ok', '⚡ Cargando' + (u.minCarga ? ' · ' + Math.round(u.minCarga / 6) / 10 + ' h' : '')]);
+    if (u.clima) chips.push(['ok', '❄️ Clima ' + (u.tempDentro != null ? Math.round(u.tempDentro) + '°' : 'ON')]);
+    if (u.centinela) chips.push(['', '👁️ Centinela']);
+    $('chips').innerHTML = '';
+    chips.forEach(([cls, txt]) => { const s = document.createElement('span'); s.className = 'chip ' + cls; s.textContent = txt; $('chips').appendChild(s); });
+    $('estadoHora').textContent = (dormido ? '😴 Dormido · ' : '') + (u.t ? hace(u.t) : '');
+    $('lockBadge').classList.toggle('open', !u.cerrado);
+    $('car').classList.toggle('trunk', !!u.maletero);
+  }
+  async function leerEstado(despertar) {
+    if (BLE.connected()) {
+      try { const rm = await BLE.roundtrip(TC.statusRequest(), async (r) => { const st = TC.parseStatus(r); if (st) return { done: true, value: st }; }, 4000); pintarEstado(rm, rm.dormido); if (!NET.usable()) return; } catch (e) {}
+    }
+    if (!NET.usable()) return;
+    $('btnRefrescar').classList.add('girando');
+    try {
+      const j = await api('estadoCompleto', { vin: LS.get('vin'), despertar: !!despertar });
+      if (j.ultimo) pintarEstado(j.ultimo, j.dormido); else if (j.dormido) { dormido = true; $('estado').classList.remove('hidden'); $('estadoHora').textContent = '😴 Dormido · sin datos aún'; }
+    } catch (e) { log('Estado: ' + e.message, 'e'); }
+    finally { $('btnRefrescar').classList.remove('girando'); }
+  }
+  async function refrescar() {
+    if (dormido && NET.usable() && !BLE.connected()) {
+      if (!confirm('El coche está dormido. ¿Despertarlo para ver el estado actual? (gasta un poco de crédito)')) return;
+      lucas('busy', 'Despertando el coche…');
+      await leerEstado(true); lucas('idle', '¡Aquí tienes el estado, jefe!');
+    } else leerEstado(false);
+  }
+
+  // ---------- consumo (solo admin) ----------
+  async function verUso() {
+    try {
+      const u = await api('uso');
+      const pct = Math.max(0, Math.min(100, u.gasto / u.credito * 100));
+      $('usoBox').innerHTML = '<div class="uso-barra"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="st ' + (u.queda > 2 ? 'ok' : 'no') + '">Te quedan unos ' + u.queda.toFixed(2) + ' $ de ' + u.credito + ' $ este mes</p>' +
+        '<p class="hint">Órdenes: ' + u.cmd + ' · Consultas: ' + u.data + ' · Despertadas: ' + u.wake + ' · Gastado: ' + u.gasto.toFixed(3) + ' $</p>' +
+        '<p class="hint">Es una estimación de LUCAS DRIVE. La cifra oficial está en developer.tesla.com → Ver facturación y uso.</p>';
+    } catch (e) { $('usoBox').textContent = e.message; }
   }
 
   // ---------- emparejar Bluetooth ----------
@@ -557,7 +620,7 @@
       $('stNet').textContent = err.message; $('stNet').className = 'st no';
       if (err.code === 'revocado') { LS.del('devToken'); LS.del('netKey'); refreshSettings(); }
     }
-    if (admin) listarDisp();
+    if (admin) { listarDisp(); verUso(); }
   }
 
   // ---------- instalar y compartir ----------
@@ -596,6 +659,7 @@
   $('btnCambiarLlave').onclick = cambiarLlave;
   $('btnNuevoDisp').onclick = nuevoDisp;
   $('btnHistorial').onclick = verHistorial;
+  $('btnRefrescar').onclick = refrescar;
   $('btnEscanear').onclick = escanear;
   $('btnUnirCodigo').onclick = () => unirse($('inCodigo').value);
   ['btnInstalar', 'btnInstalarMain'].forEach(id => $(id).onclick = instalar);
@@ -611,6 +675,8 @@
       TC.init(j); ready = true;
     } catch (e) { lucas('bad', 'No pude cargar el protocolo'); return; }
     aplicarRol();
+    if (ultimo) pintarEstado(ultimo, false);
+    if (LS.get('vin') && NET.usable()) leerEstado(false);
     if (invitado() && API()) api('estado').then(e => { LS.set('puedeArrancar', !!e.arrancar); aplicarRol(); }).catch(err => { if (err.code === 'revocado') { LS.del('devToken'); } });
     refreshLink();
     subirPendientes();

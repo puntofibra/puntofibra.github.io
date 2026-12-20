@@ -246,6 +246,21 @@
     return encode(T.TO, { signedMessage: { protobufMessageAsBytes: um, signatureType: 2 } });
   }
 
+  // Petición de estado sin firmar (solo Bluetooth): puertas, maletero, cierre, si duerme
+  function statusRequest() {
+    const msg = { toDestination: { domain: DOMAIN.VCSEC }, fromDestination: { routingAddress: rnd(16) },
+      protobufMessageAsBytes: encode(T.UM, { InformationRequest: { informationRequestType: 0 } }), uuid: rnd(16) };
+    return encode(T.RM, msg);
+  }
+  function parseStatus(rm) {
+    const p = bytes(rm.protobufMessageAsBytes); if (!p.length) return null;
+    const f = T.FROM.toObject(T.FROM.decode(p), { enums: Number, defaults: true });
+    const v = f.vehicleStatus; if (!v) return null;
+    const c = v.closureStatuses || {}, open = (x) => x === 1 || x === 2 || x === 5;
+    return { t: Date.now(), cerrado: v.vehicleLockState === 1 || v.vehicleLockState === 2, maletero: open(c.rearTrunk), frunk: open(c.frontTrunk),
+      puertas: [c.frontDriverDoor, c.frontPassengerDoor, c.rearDriverDoor, c.rearPassengerDoor].some(open), dormido: v.vehicleSleepStatus === 2, bt: true };
+  }
+
   // Interpreta la carga útil de una respuesta
   function describePayload(domain, pt) {
     if (!pt || !pt.length) return { ok: true, final: true };
@@ -298,7 +313,7 @@
 
   G.TeslaCore = {
     init, T, DOMAIN, CMD, RESYNC, Session, generateKey, exportKeyJwk, importKeyJwk, publicRaw, publicPem, sharedK,
-    addKeyRequest, describePayload, faultText, wrapSecret, unwrapSecret, bleName, splitDetached, Meta, hmac, sha256,
+    addKeyRequest, statusRequest, parseStatus, describePayload, faultText, wrapSecret, unwrapSecret, bleName, splitDetached, Meta, hmac, sha256,
     util: { hex, unhex, b64, unb64, concat, rnd, bytes, eq }
   };
   if (typeof module !== 'undefined') module.exports = G.TeslaCore;

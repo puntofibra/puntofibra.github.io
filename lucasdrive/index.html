@@ -10,10 +10,10 @@
 <meta property="og:description" content="Mi mando neón para el coche, con Lucas.">
 <meta property="og:image" content="https://puntofibra.github.io/lucasdrive/img/icon-512.png">
 <meta property="og:url" content="https://puntofibra.github.io/lucasdrive/">
-<link rel="manifest" href="manifest.webmanifest?v=14">
-<link rel="icon" href="img/icon-192.png?v=14">
-<link rel="apple-touch-icon" href="img/icon-180.png?v=14">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="manifest" href="manifest.webmanifest?v=15">
+<link rel="icon" href="img/icon-192.png?v=15">
+<link rel="apple-touch-icon" href="img/icon-180.png?v=15">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <div class="bg"><div class="grid"></div><div class="scan"></div></div>
@@ -43,6 +43,11 @@
         <div class="fire" id="fire"><i></i><i></i><i></i></div>
       </div>
     </div>
+  </section>
+
+  <section class="estado hidden" id="estado">
+    <div class="chips" id="chips"></div>
+    <div class="estado-pie"><span id="estadoHora"></span><button class="refrescar" id="btnRefrescar" aria-label="Actualizar estado">⟳</button></div>
   </section>
 
   <section class="panel">
@@ -111,6 +116,9 @@
         <button class="btn ghost" id="btnRegistrarDominio">Registrar dominio en Tesla</button>
         <a class="btn ghost" id="lnkEmparejarNet" href="https://tesla.com/_ak/puntofibra.github.io" target="_blank" rel="noopener">Emparejar llave de internet (app de Tesla)</a>
         <button class="btn ghost" id="btnCambiarLlave">Cambiar llave de internet</button>
+        <h3 style="margin-top:14px">💶 Crédito de Tesla este mes</h3>
+        <div id="usoBox" class="uso"><p class="hint">Cargando…</p></div>
+        <a class="btn ghost" href="https://developer.tesla.com/dashboard" target="_blank" rel="noopener">Ver facturación oficial de Tesla</a>
       </div>
       <pre class="pem hidden" id="pemBox"></pre>
     </div>
@@ -151,7 +159,7 @@
 
 <script src="js/vendor/protobuf.min.js"></script>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/tesla-core.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/tesla-core.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>
