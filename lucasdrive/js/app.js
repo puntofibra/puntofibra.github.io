@@ -119,11 +119,18 @@
       link('ble', 'Buscando…', true);
       let dev = null;
       if (navigator.bluetooth.getDevices) { try { dev = (await navigator.bluetooth.getDevices()).find(d => d.name === name) || null; } catch (e) {} }
-      if (!dev) dev = await navigator.bluetooth.requestDevice({ filters: [{ name }, { namePrefix: 'S' }], optionalServices: [SVC] });
+      if (!dev) {
+        try { dev = await navigator.bluetooth.requestDevice({ filters: [{ name }, { namePrefix: 'S' }], optionalServices: [SVC] }); }
+        catch (e) {
+          if (e.name !== 'NotFoundError') throw e;
+          if (!await confirmar('¿No sale el coche?', 'Busco todos los aparatos Bluetooth cercanos y eliges tú el coche (se llama S…C).', { ok: 'Buscar todo' })) throw e;
+          dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC] });
+        }
+      }
       log('Coche esperado: ' + name + ' · elegido: ' + (dev.name || '?'));
       if (dev.name && dev.name !== name) {
         if (/^S[0-9a-f]{16}C$/.test(dev.name)) toast('⚠️ Ese Tesla no coincide con el VIN puesto en Ajustes. Revisa el VIN.');
-        else throw new Error('Eso no es un Tesla. Elige el que se llama S…C (letras y números)');
+        else log('⚠️ El nombre no parece de Tesla, lo intento igualmente');
       }
       this.dev = dev;
       dev.addEventListener('gattserverdisconnected', () => { this.tx = null; refreshLink(); log('Bluetooth desconectado'); });
