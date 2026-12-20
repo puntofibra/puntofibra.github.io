@@ -230,12 +230,13 @@
   }
 
   // ---------- orquestación ----------
-  const LABEL = { unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima' };
-  const DONE = { unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado' };
+  const LABEL = { drive: 'Preparando para conducir', unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima' };
+  const DONE = { drive: '¡Listo! Tienes 2 minutos para arrancar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado' };
   let busy = false;
 
   async function exec(cmdName, btn) {
     if (busy) return;
+    if (cmdName === 'drive' && !confirm('¿Permitir conducir sin llave durante 2 minutos?')) return;
     if (!LS.get('vin')) { lucas('bad', 'Primero pon el VIN en Ajustes ⚙️'); openSheet(); return; }
     busy = true; btn && btn.classList.add('busy');
     lucas('busy', LABEL[cmdName] + '…');
@@ -340,7 +341,7 @@
     try { await api('anotar', { items: q }); LS.set('pend', LS.get('pend', []).slice(q.length)); } catch (e) {} finally { subiendo = false; }
   }
   window.addEventListener('online', subirPendientes);
-  const NOMBRE_CMD = { unlock: 'Abrir', lock: 'Cerrar', trunk: 'Maletero', frunk: 'Frunk', honk: 'Pitar', flash: 'Luces', climaOn: 'Clima ON', climaOff: 'Clima OFF' };
+  const NOMBRE_CMD = { drive: 'Arrancar', unlock: 'Abrir', lock: 'Cerrar', trunk: 'Maletero', frunk: 'Frunk', honk: 'Pitar', flash: 'Luces', climaOn: 'Clima ON', climaOff: 'Clima OFF' };
   async function verHistorial() {
     const box = $('listaHist'); box.innerHTML = '<p class="hint">Cargando…</p>';
     try {
@@ -453,6 +454,10 @@
           p.textContent = d.pausado ? '⏸ Pausado' : '▶ Activo';
           p.onclick = async () => { try { await api('pausar', { id: d.id, on: !d.pausado }); toast(d.pausado ? d.nombre + ' activado' : d.nombre + ' pausado'); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(p);
+          const k = document.createElement('button'); k.className = 'pausa' + (d.arrancar ? '' : ' off');
+          k.textContent = d.arrancar ? '🚗 Arranca: Sí' : '🚗 Arranca: No';
+          k.onclick = async () => { try { await api('permisoArrancar', { id: d.id, on: !d.arrancar }); toast(d.nombre + (d.arrancar ? ' ya no puede arrancar' : ' ya puede arrancar')); listarDisp(); } catch (e) { toast(e.message); } };
+          it.appendChild(k);
           const b = document.createElement('button'); b.textContent = 'Revocar';
           b.onclick = async () => { if (!confirm('¿Quitar ' + d.nombre + '?')) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(b);
@@ -526,6 +531,7 @@
   function closeSheet() { $('sheet').classList.remove('open'); pararCam(); }
   function aplicarRol() {
     const inv = invitado();
+    $('btnArrancar').classList.toggle('hidden', inv && !LS.get('puedeArrancar'));
     const secBle = $('btnEmparejarBle').closest('.sec'); if (secBle) secBle.classList.toggle('hidden', inv);
     $('seg').classList.toggle('hidden', inv);
   }
@@ -544,6 +550,7 @@
     if (!tok) { $('stNet').textContent = 'Sin activar'; $('stNet').className = 'st no'; return; }
     try {
       const e = await api('estado');
+      LS.set('puedeArrancar', !!e.arrancar); aplicarRol();
       $('stNet').textContent = e.tesla ? '✔ Conectado con Tesla' + (e.vehiculo ? ' · ' + e.vehiculo : '') : 'Falta iniciar sesión con Tesla';
       $('stNet').className = 'st ' + (e.tesla ? 'ok' : 'no');
     } catch (err) {
@@ -604,6 +611,7 @@
       TC.init(j); ready = true;
     } catch (e) { lucas('bad', 'No pude cargar el protocolo'); return; }
     aplicarRol();
+    if (invitado() && API()) api('estado').then(e => { LS.set('puedeArrancar', !!e.arrancar); aplicarRol(); }).catch(err => { if (err.code === 'revocado') { LS.del('devToken'); } });
     refreshLink();
     subirPendientes();
     await oauthReturn();

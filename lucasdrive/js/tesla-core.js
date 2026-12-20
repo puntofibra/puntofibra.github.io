@@ -226,6 +226,7 @@
     unlock: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { RKEAction: 0 }) },
     lock: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { RKEAction: 1 }) },
     wake: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { RKEAction: 30 }) },
+    drive: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { RKEAction: 20 }) },
     trunk: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { closureMoveRequest: { rearTrunk: 1 } }) },
     frunk: { domain: DOMAIN.VCSEC, payload: () => encode(T.UM, { closureMoveRequest: { frontTrunk: 3 } }) },
     honk: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { vehicleControlHonkHornAction: {} } }) },

@@ -140,3 +140,14 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 
 .list .it button.pausa{border-color:var(--g);color:var(--g);margin-right:4px}
 .list .it button.pausa.off{border-color:#f5b041;color:#f5b041}
+
+.arrancar{position:relative;display:flex;align-items:center;justify-content:center;gap:14px;padding:14px;border-radius:18px;border:1px solid rgba(255,61,110,.55);
+  background:linear-gradient(90deg,rgba(255,61,110,.18),rgba(29,255,160,.10));box-shadow:0 0 18px rgba(255,61,110,.25);overflow:hidden}
+.arrancar svg{width:40px;height:40px;fill:none;stroke:#ff6b8e;stroke-width:2;stroke-linecap:round;filter:drop-shadow(0 0 6px #ff3d6e)}
+.arrancar span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1}
+.arrancar b{font-family:Orbitron;letter-spacing:.12em;font-size:17px}
+.arrancar small{color:var(--dim);font-size:13px}
+.arrancar.busy{animation:latido .8s infinite}
+.arrancar.ok{box-shadow:0 0 26px rgba(29,255,160,.7);border-color:var(--g)}
+.arrancar.bad{box-shadow:0 0 26px rgba(255,61,110,.8)}
+@keyframes latido{50%{box-shadow:0 0 30px rgba(255,61,110,.7)}}
