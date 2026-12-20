@@ -638,7 +638,7 @@
     const st = U.hex(U.rnd(12)); sessionStorage.setItem('ld.oauth', st);
     api('clientId').then(j => {
       const q = new URLSearchParams({ response_type: 'code', client_id: j.clientId, redirect_uri: REDIRECT, state: st, locale: 'es-ES', prompt_missing_scopes: 'true',
-        scope: 'openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds' });
+        scope: 'openid offline_access vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds' });
       location.href = 'https://auth.tesla.com/oauth2/v3/authorize?' + q;
     }).catch(e => toast(e.message));
   }
@@ -876,7 +876,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 46;
+  const APP_V = 47;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
