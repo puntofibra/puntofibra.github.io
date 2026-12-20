@@ -339,8 +339,15 @@
   let busy = false;
   // El maletero trasero abre y cierra con la misma orden: el texto depende de cómo estaba
   const maleteroAbierto = () => !!(ultimo && ultimo.maletero);
-  const txtBusy = (c) => c === 'trunk' && maleteroAbierto() ? 'Cerrando maletero' : LABEL[c];
-  const txtDone = (c) => c === 'trunk' && maleteroAbierto() ? '¡Maletero cerrado!' : DONE[c];
+  // El botón de carga suelta el cable si está enchufado, y si no, abre la tapa
+  const cableEnchufado = () => !!(ultimo && (ultimo.enchufado != null ? ultimo.enchufado : ultimo.cargando));
+  const txtBusy = (c) => c === 'trunk' && maleteroAbierto() ? 'Cerrando maletero' : c === 'soltarCable' && !cableEnchufado() ? 'Abriendo tapa de carga' : LABEL[c];
+  const txtDone = (c) => c === 'trunk' && maleteroAbierto() ? '¡Maletero cerrado!' : c === 'soltarCable' && !cableEnchufado() ? '¡Tapa de carga abierta!' : DONE[c];
+  function pintarBotonCarga() {
+    const b = document.querySelector('[data-cmd="soltarCable"]'); if (!b) return;
+    const ench = cableEnchufado();
+    b.innerHTML = ench ? '<span class="ico">🔓</span>Soltar cable de carga' : '<span class="ico">🔌</span>Abrir tapa de carga';
+  }
 
   async function exec(cmdName, btn) {
     if (busy) return;
@@ -358,7 +365,7 @@
           log((kind === 'ble' ? 'BT' : 'NET') + ' ✓ ' + LABEL[cmdName], 'o');
           anotar(cmdName, kind, true, '');
           success(cmdName, btn);
-          if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff', 'cargaOn', 'cargaOff'].includes(cmdName)) { setTimeout(() => leerEstado(false), 2500); if (cmdName === 'trunk' || cmdName === 'frunk') setTimeout(() => leerEstado(false), 9000); }
+          if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff', 'cargaOn', 'cargaOff', 'soltarCable'].includes(cmdName)) { setTimeout(() => leerEstado(false), 2500); if (['trunk', 'frunk', 'soltarCable'].includes(cmdName)) setTimeout(() => leerEstado(false), 9000); }
           return;
         } catch (e) {
           const bien = benigno(cmdName, e.message);
@@ -522,6 +529,7 @@
     $('estadoHora').textContent = (dormido ? '😴 Dormido · ' : '') + (u.t ? hace(u.t) : '');
     $('lockBadge').classList.toggle('open', !u.cerrado);
     $('car').classList.toggle('trunk', !!u.maletero);
+    pintarBotonCarga();
   }
   async function leerEstado(despertar) {
     if (false && BLE.connected()) {
@@ -841,7 +849,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 49;
+  const APP_V = 50;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
