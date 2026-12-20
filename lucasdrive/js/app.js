@@ -52,15 +52,37 @@
     if (pos) { f.style.setProperty('--fw', pos.w + '%'); [...f.children].forEach((el, i) => { el.style.left = pos.p[i][0] + '%'; el.style.top = pos.p[i][1] + '%'; }); }
   }
   let moodTimer;
-  function lucas(mood, text) {
+  // ── Voz de Lucas ──
+  let vozES = null;
+  function cargarVoz() {
+    try {
+      const vs = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
+      vozES = vs.find(v => /es-ES/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /es-ES/i.test(v.lang)) || vs[0] || null;
+    } catch (e) {}
+  }
+  try { cargarVoz(); speechSynthesis.onvoiceschanged = cargarVoz; } catch (e) {}
+  function hablar(t) {
+    if (LS.get('voz', true) === false || !('speechSynthesis' in window) || !t) return;
+    const limpio = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '...').trim();
+    if (!limpio) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(limpio);
+      u.lang = 'es-ES'; if (vozES) u.voice = vozES;
+      u.pitch = 1.5; u.rate = 1.05;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function lucas(mood, text, callado) {
     const m = IMG[mood] ? mood : 'idle';
     if (m === 'idle') startIdle(); else { stopIdle(); $('lucasImg').src = IMG[m]; }
     placeFire(m);
     $('lucas').classList.toggle('go', mood === 'busy');
-    if (text) { $('bubble').textContent = text; }
+    if (text) { $('bubble').textContent = text; if (!callado) hablar(text); }
     $('bubble').classList.toggle('err', mood === 'bad');
     clearTimeout(moodTimer);
-    if (mood === 'ok' || mood === 'bad') moodTimer = setTimeout(() => lucas('idle', '¿Algo más, jefe?'), mood === 'bad' ? 7000 : 4000);
+    if (mood === 'ok' || mood === 'bad') moodTimer = setTimeout(() => lucas('idle', '¿Algo más, jefe?', true), mood === 'bad' ? 7000 : 4000);
   }
   function log(t, cls) {
     const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('es-ES').slice(0, 5) + '  ' + t; if (cls) d.className = cls;
@@ -736,6 +758,9 @@
     LS.set('vin', v); Object.keys(sessions).forEach(k => sessions[k] = null); toast('VIN guardado ✔');
   };
   $('btnEmparejarBle').onclick = pairBle;
+  const pintarVoz = () => { $('btnVoz').textContent = LS.get('voz', true) === false ? '🔇 Voz de Lucas: apagada' : '🔊 Voz de Lucas: encendida'; };
+  pintarVoz();
+  $('btnVoz').onclick = () => { LS.set('voz', LS.get('voz', true) === false); pintarVoz(); if (LS.get('voz', true)) hablar('¡Hola, jefe! Ya puedo hablar.'); else try { speechSynthesis.cancel(); } catch (e) {} };
   $('btnBuscarTodo').onclick = () => { BLE.todo = true; pairBle(); };
   $('btnConfigurar').onclick = configurar;
   $('btnLoginTesla').onclick = loginTesla;
