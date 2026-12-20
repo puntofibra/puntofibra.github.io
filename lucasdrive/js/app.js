@@ -80,16 +80,7 @@
       try { if (audioLucas) audioLucas.pause(); audioLucas = new Audio('voz/' + f + '.mp3'); audioLucas.volume = 1; audioLucas.play().catch(() => {}); } catch (e) {}
       return;
     }
-    if (!('speechSynthesis' in window)) return;
-    const limpio = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '...').trim();
-    if (!limpio) return;
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(limpio);
-      u.lang = 'es-ES'; if (vozES) u.voice = vozES;
-      u.pitch = 0.8; u.rate = 1;
-      speechSynthesis.speak(u);
-    } catch (e) {}
+    // sin frase grabada: solo se escribe, no se habla (así no cambia de voz)
   }
 
   function lucas(mood, text, callado) {
@@ -804,7 +795,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 38;
+  const APP_V = 39;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -824,7 +815,7 @@
   $('btnActualizar').onclick = () => buscarActualizacion(true);
   const pintarVoz = () => { $('btnVoz').textContent = LS.get('voz', true) === false ? '🔇 Voz de Lucas: apagada' : '🔊 Voz de Lucas: encendida'; };
   pintarVoz();
-  $('btnVoz').onclick = () => { LS.set('voz', LS.get('voz', true) === false); pintarVoz(); if (LS.get('voz', true)) hablar('¡Hola, jefe! Ya puedo hablar.'); else try { speechSynthesis.cancel(); } catch (e) {} };
+  $('btnVoz').onclick = () => { LS.set('voz', LS.get('voz', true) === false); pintarVoz(); if (LS.get('voz', true)) hablar('¡Hola, jefe! Ya puedo hablar.'); else try { if (audioLucas) audioLucas.pause(); } catch (e) {} };
   $('btnBuscarTodo').onclick = () => { BLE.todo = true; pairBle(); };
   $('btnConfigurar').onclick = configurar;
   $('btnLoginTesla').onclick = loginTesla;
