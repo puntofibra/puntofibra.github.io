@@ -46,6 +46,44 @@
   }
   function startIdle() { $('lucasImg').src = IMG.idle; eyes(1); $('lucas').classList.add('idle'); if (idleOn) return; idleOn = true; clearTimeout(idleTimer); nextBlink(); }
   function stopIdle() { idleOn = false; clearTimeout(idleTimer); eyes(1); $('lucas').classList.remove('idle'); }
+  // Boca de Lucas en cada pose (% de la imagen): centro x,y, ancho y alto
+  const BOCA = {
+    idle: { x: 27.7, y: 36.4, w: 9, h: 11 },
+    busy: { x: 41.4, y: 33.6, w: 8, h: 9 },
+    ok: { x: 30, y: 35, w: 9.5, h: 10.5 },
+    bad: { x: 31.7, y: 39.8, w: 6, h: 6.5 }
+  };
+  let moodActual = 'idle';
+  function placeBoca(mood) {
+    const b = $('boca'), p = BOCA[mood] || BOCA.idle;
+    b.style.left = p.x + '%'; b.style.top = p.y + '%'; b.style.width = p.w + '%'; b.style.height = p.h + '%';
+  }
+  // Analizador de la voz para mover la boca
+  let actx = null, analizador = null, bocaRAF = 0;
+  function animarBoca(audio) {
+    try {
+      if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); analizador = actx.createAnalyser(); analizador.fftSize = 256; analizador.smoothingTimeConstant = .55; analizador.connect(actx.destination); }
+      if (actx.state === 'suspended') actx.resume();
+      actx.createMediaElementSource(audio).connect(analizador);
+    } catch (e) { return; }
+    const b = $('boca'), barras = [...b.children], datos = new Uint8Array(analizador.frequencyBinCount);
+    const bandas = [[2, 6], [6, 12], [12, 22], [22, 40]];
+    cancelAnimationFrame(bocaRAF);
+    const paso = () => {
+      analizador.getByteFrequencyData(datos);
+      let total = 0;
+      bandas.forEach(([i0, i1], k) => {
+        let s = 0; for (let i = i0; i < i1; i++) s += datos[i]; const v = s / (i1 - i0) / 255;
+        total += v; barras[k].style.transform = 'scaleY(' + (0.15 + Math.min(1, v * 1.6) * 0.85).toFixed(3) + ')';
+      });
+      b.style.setProperty('--brillo', Math.min(1, total / 2.2).toFixed(3));
+      if (!audio.paused && !audio.ended) bocaRAF = requestAnimationFrame(paso);
+      else { b.classList.remove('on'); $('lucas').classList.remove('habla'); }
+    };
+    audio.addEventListener('play', () => { b.classList.add('on'); $('lucas').classList.add('habla'); paso(); }, { once: true });
+  }
+  document.addEventListener('pointerdown', () => { try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} });
+
   function placeFire(mood) {
     const f = $('fire'), pos = FIRE[mood];
     f.classList.toggle('off', !pos);
@@ -77,7 +115,7 @@
     const f = fraseGrabada(t);
     if (f) {
       try { speechSynthesis.cancel(); } catch (e) {}
-      try { if (audioLucas) audioLucas.pause(); audioLucas = new Audio('voz/' + f + '.mp3'); audioLucas.volume = 1; audioLucas.play().catch(() => {}); } catch (e) {}
+      try { if (audioLucas) audioLucas.pause(); audioLucas = new Audio('voz/' + f + '.mp3'); audioLucas.volume = 1; animarBoca(audioLucas); audioLucas.play().catch(() => {}); } catch (e) {}
       return;
     }
     // sin frase grabada: solo se escribe, no se habla (así no cambia de voz)
@@ -86,7 +124,7 @@
   function lucas(mood, text, callado) {
     const m = IMG[mood] ? mood : 'idle';
     if (m === 'idle') startIdle(); else { stopIdle(); $('lucasImg').src = IMG[m]; }
-    placeFire(m);
+    placeFire(m); placeBoca(m); moodActual = m;
     $('lucas').classList.toggle('go', mood === 'busy');
     if (text) { $('bubble').textContent = text; if (!callado) hablar(text); }
     $('bubble').classList.toggle('err', mood === 'bad');
@@ -795,7 +833,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 39;
+  const APP_V = 40;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -200,3 +200,10 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 
 .mini .ico{font-size:24px;line-height:1;filter:drop-shadow(0 0 6px rgba(29,255,160,.6))}
 .mini.ancho{grid-column:1/-1}
+
+.boca{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:9%;pointer-events:none;opacity:0;transition:opacity .15s;z-index:3;--brillo:0}
+.boca::before{content:"";position:absolute;inset:-70%;border-radius:50%;background:radial-gradient(circle,rgba(61,255,176,calc(.25 + var(--brillo)*.55)) 0%,rgba(29,255,160,0) 65%);filter:blur(1px)}
+.boca.on{opacity:1}
+.boca i{position:relative;width:15%;height:100%;border-radius:3px;background:linear-gradient(180deg,#d9fff0,#3dffb0 45%,#13c97f);box-shadow:0 0 3px #3dffb0,0 0 7px #1dffa0;transform:scaleY(.15);transform-origin:50% 50%;transition:transform .05s linear}
+.lucas.habla{animation:hover 3.2s ease-in-out infinite,hablaBob .28s ease-in-out infinite alternate}
+@keyframes hablaBob{from{translate:0 0}to{translate:0 -1.5px}}
