@@ -119,6 +119,7 @@
       link('ble', 'Buscando…', true);
       let dev = null;
       if (navigator.bluetooth.getDevices) { try { dev = (await navigator.bluetooth.getDevices()).find(d => d.name === name) || null; } catch (e) {} }
+      if (!dev && BLE.todo) { BLE.todo = false; dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [SVC] }); }
       if (!dev) {
         try { dev = await navigator.bluetooth.requestDevice({ filters: [{ name }, { namePrefix: 'S' }], optionalServices: [SVC] }); }
         catch (e) {
@@ -734,6 +735,7 @@
     LS.set('vin', v); Object.keys(sessions).forEach(k => sessions[k] = null); toast('VIN guardado ✔');
   };
   $('btnEmparejarBle').onclick = pairBle;
+  $('btnBuscarTodo').onclick = () => { BLE.todo = true; pairBle(); };
   $('btnConfigurar').onclick = configurar;
   $('btnLoginTesla').onclick = loginTesla;
   $('btnVerPem').onclick = verPem;
