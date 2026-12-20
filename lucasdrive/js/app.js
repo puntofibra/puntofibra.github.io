@@ -18,10 +18,22 @@
   let ready = false, mode = LS.get('mode', 'auto');
 
   // ---------- UI: Lucas, bocadillo, log ----------
-  const IMG = { idle: 'img/lucas-saluda.webp', busy: 'img/lucas-senala.webp', ok: 'img/lucas-celebra.webp', bad: 'img/lucas-vuela.webp' };
+  const IMG = { idle: 'img/lucas-escudo.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-vuela.webp' };
+  // Boca de los 3 cañones en cada pose (% del ancho y alto de la imagen). null = la imagen ya trae fuego
+  const FIRE = {
+    idle: [[29.2, 90.1], [41.9, 92.2], [54.2, 89.6]],
+    busy: [[46.4, 83.3], [55.8, 87.7], [67.8, 86.4]],
+    ok: [[36.0, 89.6], [48.8, 93.3], [61.1, 90.4]],
+    bad: null
+  };
+  function placeFire(mood) {
+    const f = $('fire'), pos = FIRE[mood];
+    f.classList.toggle('off', !pos);
+    if (pos) [...f.children].forEach((el, i) => { el.style.left = pos[i][0] + '%'; el.style.top = pos[i][1] + '%'; });
+  }
   let moodTimer;
   function lucas(mood, text) {
-    $('lucasImg').src = IMG[mood] || IMG.idle;
+    $('lucasImg').src = IMG[mood] || IMG.idle; placeFire(IMG[mood] ? mood : 'idle');
     $('lucas').classList.toggle('go', mood === 'busy');
     if (text) { $('bubble').textContent = text; }
     $('bubble').classList.toggle('err', mood === 'bad');
@@ -270,8 +282,10 @@
   function success(cmdName, btn) {
     btn && flashBtn(btn, 'ok');
     lucas('ok', DONE[cmdName]);
-    const car = document.querySelector('.car');
-    if (cmdName === 'flash') { car.classList.remove('flash'); void car.offsetWidth; car.classList.add('flash'); }
+    const car = $('car');
+    if (cmdName === 'flash') { let n = 0; const iv = setInterval(() => { car.classList.toggle('lights'); if (++n >= 6) { clearInterval(iv); car.classList.remove('lights'); } }, 300); }
+    if (cmdName === 'trunk') { car.classList.add('trunk'); setTimeout(() => car.classList.remove('trunk'), 6000); }
+    if (cmdName === 'climaOn' || cmdName === 'unlock') { car.classList.add('lights'); setTimeout(() => car.classList.remove('lights'), 1500); }
     if (cmdName === 'honk') { car.classList.remove('honk'); void car.offsetWidth; car.classList.add('honk'); beep(); }
     if (cmdName === 'unlock') $('lockBadge').classList.add('open');
     if (cmdName === 'lock') $('lockBadge').classList.remove('open');
@@ -545,6 +559,8 @@
   $('btnUnirCodigo').onclick = () => unirse($('inCodigo').value);
   ['btnInstalar', 'btnInstalarMain'].forEach(id => $(id).onclick = instalar);
   ['btnCompartir', 'btnCompartirMain'].forEach(id => $(id).onclick = compartir);
+  placeFire('idle');
+  ['img/lucas-llave.webp', 'img/lucas-cargador.webp', 'img/lucas-vuela.webp', 'img/coche-2.webp', 'img/coche-3.webp'].forEach(u => { const i = new Image(); i.src = u; });
   if (/iPhone|iPad/.test(navigator.userAgent)) $('iosHint').textContent = 'En iPhone se instala desde Safari: Compartir ⬆️ → «Añadir a pantalla de inicio». El Bluetooth no funciona en iPhone; usa internet.';
 
   // ---------- arranque ----------

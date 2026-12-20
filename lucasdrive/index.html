@@ -27,30 +27,18 @@
 
   <section class="hero">
     <div class="car-wrap">
-      <svg class="car" viewBox="0 0 400 160" aria-hidden="true">
-        <defs>
-          <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#1dffa0"/><stop offset="1" stop-color="#19e6ff"/></linearGradient>
-          <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <g filter="url(#glow)" fill="none" stroke="url(#gl)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 112 L26 92 Q30 80 46 77 L104 70 Q142 40 196 36 Q262 33 304 66 L352 76 Q376 82 380 98 L382 112"/>
-          <path d="M22 112 L58 112 M114 112 L284 112 M340 112 L382 112"/>
-          <circle cx="86" cy="112" r="25"/><circle cx="86" cy="112" r="11" opacity=".6"/>
-          <circle cx="312" cy="112" r="25"/><circle cx="312" cy="112" r="11" opacity=".6"/>
-          <path d="M116 70 Q150 47 196 44 L200 70 Z" opacity=".75"/>
-          <path d="M210 44 Q262 43 292 68 L212 70 Z" opacity=".75"/>
-          <path class="lamp-f" d="M360 84 L378 90"/>
-          <path class="lamp-r" d="M24 90 L36 88" stroke="#ff3d6e"/>
-          <path class="door" d="M200 70 L202 108" opacity=".5"/>
-        </g>
-        <g class="beams" fill="url(#gl)"><path d="M380 88 L400 76 L400 104 Z" opacity=".35"/></g>
-      </svg>
+      <div class="car" id="car">
+        <img class="f1" src="img/coche-1.webp" alt="Coche">
+        <img class="f2" src="img/coche-2.webp" alt="">
+        <img class="f3" src="img/coche-3.webp" alt="">
+      </div>
       <div class="lock-badge" id="lockBadge"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     </div>
     <div class="lucas-wrap">
       <div class="bubble" id="bubble">¡Hola, jefe! ¿Qué hacemos?</div>
       <div class="lucas" id="lucas">
-        <img id="lucasImg" src="img/lucas-saluda.webp" alt="Lucas">
+        <img id="lucasImg" src="img/lucas-escudo.webp" alt="Lucas">
+        <div class="fire" id="fire"><i></i><i></i><i></i></div>
       </div>
     </div>
   </section>
@@ -63,22 +51,22 @@
     </div>
 
     <div class="pad">
-      <button class="key k-unlock" data-cmd="unlock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg><b>Abrir</b></button>
-      <button class="key k-lock" data-cmd="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>Cerrar</b></button>
-      <button class="key" data-cmd="trunk"><svg viewBox="0 0 24 24"><path d="M3 15h18l-2-6H9L6 6H4z"/><path d="M5 15v3h3v-3M16 15v3h3v-3"/><path d="M6 6 3 3"/></svg><b>Maletero</b></button>
-      <button class="key" data-cmd="frunk"><svg viewBox="0 0 24 24"><path d="M21 15H3l2-6h10l3-3h2z"/><path d="M5 15v3h3v-3M16 15v3h3v-3"/><path d="m18 6 3-3"/></svg><b>Frunk</b></button>
-      <button class="key" data-cmd="honk"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><b>Pitar</b></button>
-      <button class="key" data-cmd="flash"><svg viewBox="0 0 24 24"><path d="M9 6a6 6 0 0 0 0 12h1V6z"/><path d="M14 8h7M14 12h7M14 16h7"/></svg><b>Luces</b></button>
+      <button class="key" data-cmd="unlock"><img src="img/btn-unlock.webp" alt=""><b>Abrir</b></button>
+      <button class="key" data-cmd="lock"><img src="img/btn-lock.webp" alt=""><b>Cerrar</b></button>
+      <button class="key" data-cmd="trunk"><img src="img/btn-trunk.webp" alt=""><b>Maletero</b></button>
+      <button class="key" data-cmd="frunk"><img src="img/btn-frunk.webp" alt=""><b>Frunk</b></button>
+      <button class="key" data-cmd="honk"><img src="img/btn-honk.webp" alt=""><b>Pitar</b></button>
+      <button class="key" data-cmd="flash"><img src="img/btn-flash.webp" alt=""><b>Luces</b></button>
     </div>
 
     <div class="row2">
-      <button class="mini" data-cmd="climaOn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 4-4 7M14 12c4 0 7 1 7 4s-4 2-7-4M12 14c0 4-1 7-4 7s-2-4 4-7M10 12c-4 0-7-1-7-4s4-2 7 4"/></svg>Clima ON</button>
-      <button class="mini" data-cmd="climaOff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Clima OFF</button>
+      <button class="mini" data-cmd="climaOn"><img src="img/btn-climaOn.webp" alt="">Clima ON</button>
+      <button class="mini" data-cmd="climaOff"><img src="img/btn-climaOff.webp" alt="">Clima OFF</button>
     </div>
 
     <div class="row2 approw">
-      <button class="mini" id="btnInstalarMain"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar</button>
-      <button class="mini" id="btnCompartirMain"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir</button>
+      <button class="mini" id="btnInstalarMain"><img src="img/btn-instalar.webp" alt="">Instalar</button>
+      <button class="mini" id="btnCompartirMain"><img src="img/btn-compartir.webp" alt="">Compartir</button>
     </div>
 
     <div class="log" id="log"></div>
