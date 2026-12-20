@@ -202,6 +202,7 @@
 
   // Ejecuta una orden firmada por un enlace concreto
   async function run(kind, cmdName, opts) {
+    if (BIO.bloqueado) { BIO.pedir(); throw new Error('Desbloquea primero 🔒'); }
     const cmd = TC.CMD[cmdName], linkObj = kind === 'ble' ? BLE : NET;
     const s = await getSession(kind, cmd.domain);
     const method = kind === 'ble' ? 'gcm' : (cmd.domain === D.INFOTAINMENT && s.supportsDetached ? 'detached' : 'hmac');
@@ -556,8 +557,10 @@
         const jwk = await TC.unwrapSecret(p.key, pass || '');
         LS.set('netKey', jwk); keys.net = null;
       }
-      const j = await api('alta', { code: p.code, nombre: pedirNombre() });
-      LS.set('devToken', j.token); LS.set('admin', false); LS.del('bleKey'); LS.del('blePaired'); aplicarRol();
+      const nombre = pedirNombre(); LS.set('nombre', nombre);
+      const j = await api('alta', { code: p.code, nombre });
+      LS.set('devToken', j.token); LS.set('admin', false); LS.del('bleKey'); LS.del('blePaired'); LS.del('bioId'); aplicarRol();
+      if (await BIO.registrar(LS.get('nombre') || deviceName())) toast('🔒 Mando protegido con tu huella o PIN');
       lucas('ok', '¡Este móvil ya es un mando! 🎮'); refreshSettings(); refreshLink();
     } catch (e) { toast(e.message); }
   }
@@ -593,6 +596,50 @@
   // ---------- ajustes ----------
   function openSheet() { $('sheet').classList.add('open'); refreshSettings(); }
   function closeSheet() { $('sheet').classList.remove('open'); pararCam(); }
+  // ── Bloqueo con huella / PIN del propio móvil (solo invitados) ──
+  const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const ub64u = s => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/') + '==='.slice((s.length+3)%4)), c => c.charCodeAt(0));
+  const BIO = {
+    bloqueado: false, ocultoDesde: 0, pidiendo: false,
+    async disponible() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } },
+    async registrar(nombre) {
+      if (!await this.disponible()) return false;
+      try {
+        const c = await navigator.credentials.create({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: 'LUCAS DRIVE' },
+          user: { id: crypto.getRandomValues(new Uint8Array(16)), name: nombre || 'invitado', displayName: nombre || 'Invitado' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+          timeout: 60000 } });
+        LS.set('bioId', b64u(c.rawId)); return true;
+      } catch (e) { return false; }
+    },
+    bloquear() { if (!invitado() || !LS.get('bioId')) return; this.bloqueado = true; $('candado').classList.remove('hidden'); },
+    async pedir() {
+      if (!this.bloqueado || this.pidiendo) return;
+      this.pidiendo = true; $('candadoMsg').textContent = 'Usa tu huella, cara o PIN del móvil';
+      try {
+        await navigator.credentials.get({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: 'public-key', id: ub64u(LS.get('bioId')) }],
+          userVerification: 'required', timeout: 60000 } });
+        this.bloqueado = false; $('candado').classList.add('hidden');
+      } catch (e) { $('candadoMsg').textContent = 'No se ha podido comprobar. Toca para intentarlo otra vez'; }
+      this.pidiendo = false;
+    },
+    async asegurar() {
+      // invitados antiguos sin huella registrada: la registramos una vez
+      if (!invitado()) return;
+      if (!LS.get('bioId')) { if (await this.registrar(LS.get('nombre') || deviceName())) toast('🔒 Mando protegido con tu huella o PIN'); return; }
+      this.bloquear(); this.pedir();
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) BIO.ocultoDesde = Date.now();
+    else if (BIO.ocultoDesde && Date.now() - BIO.ocultoDesde > 60000) { BIO.bloquear(); BIO.pedir(); }
+  });
+
   function aplicarRol() {
     const inv = invitado();
     $('btnArrancar').classList.toggle('hidden', inv && !LS.get('puedeArrancar'));
@@ -678,6 +725,8 @@
       TC.init(j); ready = true;
     } catch (e) { lucas('bad', 'No pude cargar el protocolo'); return; }
     aplicarRol();
+    $('candado').onclick = () => BIO.pedir();
+    await BIO.asegurar();
     if (ultimo) pintarEstado(ultimo, false);
     if (LS.get('vin') && NET.usable()) leerEstado(false);
     if (invitado() && API()) api('estado').then(e => { LS.set('puedeArrancar', !!e.arrancar); aplicarRol(); }).catch(err => { if (err.code === 'revocado') { LS.del('devToken'); } });

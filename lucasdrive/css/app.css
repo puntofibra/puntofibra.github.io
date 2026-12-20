@@ -163,3 +163,10 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .uso-barra{height:10px;border-radius:99px;background:#02110c;border:1px solid var(--line);overflow:hidden;margin:6px 0}
 .uso-barra i{display:block;height:100%;background:linear-gradient(90deg,var(--g),#ffc069,var(--pink))}
 @media (min-width:900px){.app{grid-template-rows:auto auto 1fr}.hero{grid-column:1;grid-row:2}.estado{grid-column:1;grid-row:3;align-self:start;margin-top:0}.panel{grid-column:2;grid-row:2/4;align-self:start}}
+
+.candado{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 40%,#0b2a1f,#020806 70%);text-align:center;padding:24px;cursor:pointer}
+.candado.hidden{display:none}
+.candado img{width:min(55vw,240px);filter:drop-shadow(0 0 18px rgba(0,255,170,.45))}
+.candado-t{font-family:Orbitron;color:var(--g);letter-spacing:.12em;font-size:22px;text-shadow:0 0 12px var(--g)}
+.candado-m{font-size:17px;opacity:.9}
+.candado-b{margin-top:6px;padding:12px 22px;border:1px solid var(--g);border-radius:14px;font-family:Orbitron;font-size:14px;color:var(--g);box-shadow:0 0 14px rgba(0,255,170,.35)}
