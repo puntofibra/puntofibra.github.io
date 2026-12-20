@@ -176,3 +176,21 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .arrancar:active img{transform:scale(.97)}
 .arrancar.ok img{filter:drop-shadow(0 0 14px rgba(29,255,160,.8))}
 .arrancar.bad img{filter:drop-shadow(0 0 14px rgba(255,61,110,.9))}
+
+.dlg{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,6,4,.7);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+.dlg.show{opacity:1;pointer-events:auto}
+.dlg-card{position:relative;width:min(100%,380px);padding:62px 20px 18px;border-radius:22px;text-align:center;background:linear-gradient(160deg,#0c2a20,#050f0b 70%);border:1px solid var(--g);box-shadow:0 0 30px rgba(29,255,160,.35),inset 0 0 24px rgba(29,255,160,.08);transform:scale(.9) translateY(14px);transition:transform .25s cubic-bezier(.2,1.4,.4,1)}
+.dlg.show .dlg-card{transform:none}
+.dlg-card img{position:absolute;left:50%;top:-58px;width:112px;transform:translateX(-50%);filter:drop-shadow(0 0 12px rgba(29,255,160,.5))}
+.dlg-card h3{margin:0 0 8px;font-family:Orbitron;font-size:19px;letter-spacing:.06em;color:var(--g);text-shadow:0 0 10px var(--g)}
+.dlg-card p{margin:0 0 16px;font-size:16px;line-height:1.35;opacity:.9}
+.dlg-card input{width:100%;margin:0 0 16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(29,255,160,.5);background:#020806;color:#fff;font:inherit;font-size:17px;outline:none;box-sizing:border-box}
+.dlg-card input:focus{border-color:var(--g);box-shadow:0 0 12px rgba(29,255,160,.4)}
+.dlg-btns{display:flex;gap:10px}
+.dlg-btns button{flex:1;padding:13px 10px;border-radius:14px;font-family:Orbitron;font-size:14px;letter-spacing:.06em;cursor:pointer}
+.dlg-no{background:transparent;border:1px solid rgba(255,255,255,.25);color:#cfd}
+.dlg-ok{background:linear-gradient(180deg,#2bffb0,#0bbf7c);border:none;color:#02140c;font-weight:800;box-shadow:0 0 16px rgba(29,255,160,.55)}
+.dlg.rojo .dlg-card{border-color:#ff2d6f;box-shadow:0 0 30px rgba(255,45,111,.4),inset 0 0 24px rgba(255,45,111,.08);background:linear-gradient(160deg,#2a0c16,#0f0508 70%)}
+.dlg.rojo h3{color:#ff4d85;text-shadow:0 0 10px #ff2d6f}
+.dlg.rojo .dlg-ok{background:linear-gradient(180deg,#ff4d85,#d9104f);color:#fff;box-shadow:0 0 16px rgba(255,45,111,.6)}
+.dlg.rojo .dlg-card img{filter:drop-shadow(0 0 12px rgba(255,45,111,.5))}

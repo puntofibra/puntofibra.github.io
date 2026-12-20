@@ -65,6 +65,23 @@
     const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('es-ES').slice(0, 5) + '  ' + t; if (cls) d.className = cls;
     $('log').prepend(d); while ($('log').children.length > 30) $('log').lastChild.remove();
   }
+  // ── Diálogos propios (sustituyen confirm/prompt del navegador) ──
+  function dialogo({ titulo, texto, ok = 'Aceptar', cancelar = 'Cancelar', tipo = '', campo = null, img = 'img/lucas-llave.webp' }) {
+    return new Promise(res => {
+      const d = $('dlg'); d.className = 'dlg show ' + tipo;
+      $('dlgImg').src = img; $('dlgTit').textContent = titulo || ''; $('dlgTxt').textContent = texto || '';
+      const inp = $('dlgIn'); inp.classList.toggle('hidden', !campo);
+      if (campo) { inp.type = campo.tipo || 'text'; inp.value = campo.valor || ''; inp.placeholder = campo.placeholder || ''; setTimeout(() => inp.focus(), 80); }
+      $('dlgOk').textContent = ok; $('dlgNo').textContent = cancelar; $('dlgNo').classList.toggle('hidden', !cancelar);
+      const fin = v => { d.className = 'dlg'; $('dlgOk').onclick = $('dlgNo').onclick = inp.onkeydown = null; res(v); };
+      $('dlgOk').onclick = () => fin(campo ? inp.value : true);
+      $('dlgNo').onclick = () => fin(campo ? null : false);
+      inp.onkeydown = e => { if (e.key === 'Enter') $('dlgOk').click(); };
+    });
+  }
+  const confirmar = (titulo, texto, o = {}) => dialogo({ titulo, texto, ...o });
+  const preguntar = (titulo, texto, campo, o = {}) => dialogo({ titulo, texto, campo, ...o });
+
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200); }
   function link(kind, txt, busy) { const c = $('linkChip'); c.className = 'link ' + (kind || '') + (busy ? ' busy' : ''); $('linkTxt').textContent = txt; }
 
@@ -233,12 +250,12 @@
 
   // ---------- orquestación ----------
   const LABEL = { drive: 'Preparando para conducir', unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima' };
-  const DONE = { drive: '¡Listo! Tienes 2 minutos para arrancar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado' };
+  const DONE = { drive: '¡Coche listo! Pisa el freno y a rodar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado' };
   let busy = false;
 
   async function exec(cmdName, btn) {
     if (busy) return;
-    if (cmdName === 'drive' && !confirm('¿Permitir conducir sin llave durante 2 minutos?')) return;
+    if (cmdName === 'drive' && !await confirmar('¿Arrancar el coche?', 'El coche quedará listo para conducir sin llave. Pisa el freno y en marcha.', { ok: '⏻ ARRANCAR', tipo: 'rojo', img: 'img/lucas-cargador.webp' })) return;
     if (!LS.get('vin')) { lucas('bad', 'Primero pon el VIN en Ajustes ⚙️'); openSheet(); return; }
     busy = true; btn && btn.classList.add('busy');
     lucas('busy', LABEL[cmdName] + '…');
@@ -405,7 +422,7 @@
   }
   async function refrescar() {
     if (dormido && NET.usable() && !BLE.connected()) {
-      if (!confirm('El coche está dormido. ¿Despertarlo para ver el estado actual? (gasta un poco de crédito)')) return;
+      if (!await confirmar('😴 El coche está dormido', '¿Lo despierto para ver el estado actual? Gasta un poco de crédito.', { ok: 'Despertar' })) return;
       lucas('busy', 'Despertando el coche…');
       await leerEstado(true); lucas('idle', '¡Aquí tienes el estado, jefe!');
     } else leerEstado(false);
@@ -456,7 +473,7 @@
     if (!clientId || !clientSecret) return toast('Rellena los dos campos');
     if (/^[A-Z]{2}\d{2}[\s\d]{10,}$/i.test(clientId) || /\s/.test(clientId)) return toast('Eso no parece un Client ID de Tesla (¿lo ha rellenado el navegador?)');
     try {
-      const j = await api('configurar', { clientId, clientSecret, nombre: pedirNombre() });
+      const j = await api('configurar', { clientId, clientSecret, nombre: await pedirNombre() });
       if (j.token) LS.set('devToken', j.token);
       LS.set('admin', true);
       await getKey('net', true);
@@ -497,7 +514,7 @@
     try { await api('registrarDominio'); toast('Dominio registrado en Tesla ✔'); } catch (e) { toast(e.message); }
   }
   async function cambiarLlave() {
-    if (!confirm('Se creará una llave de internet nueva. Habrá que publicarla, registrar el dominio, emparejarla otra vez y volver a añadir los demás móviles. ¿Seguro?')) return;
+    if (!await confirmar('¿Crear llave nueva?', 'Habrá que publicarla, registrar el dominio, emparejarla otra vez y volver a añadir los demás móviles.', { ok: 'Crear llave', tipo: 'rojo', img: 'img/lucas-vuela.webp' })) return;
     LS.del('netKey'); keys.net = null; LS.del('sess2'); LS.del('sess3'); sessions.net2 = sessions.net3 = null;
     await verPem(); toast('Llave nueva creada. Cópiala y pásamela para publicarla');
   }
@@ -523,7 +540,7 @@
           k.onclick = async () => { try { await api('permisoArrancar', { id: d.id, on: !d.arrancar }); toast(d.nombre + (d.arrancar ? ' ya no puede arrancar' : ' ya puede arrancar')); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(k);
           const b = document.createElement('button'); b.textContent = 'Revocar';
-          b.onclick = async () => { if (!confirm('¿Quitar ' + d.nombre + '?')) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
+          b.onclick = async () => { if (!await confirmar('¿Revocar ' + d.nombre + '?', 'Este móvil dejará de abrir el coche. Para volver a usarlo necesitará un QR nuevo.', { ok: 'Revocar', tipo: 'rojo', img: 'img/lucas-vuela.webp' })) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(b);
         }
         box.appendChild(it);
@@ -532,8 +549,9 @@
   }
   async function nuevoDisp() {
     try {
-      const pass = prompt('Elige una contraseña para pasar la llave (la pedirá el otro móvil):');
-      if (!pass || pass.length < 4) return toast('Contraseña de 4 caracteres o más');
+      const pass = await preguntar('🔑 Contraseña para el invitado', 'Elige una contraseña. Se la pedirá el otro móvil al escanear el QR.', { tipo: 'text', placeholder: 'Mínimo 4 caracteres' }, { ok: 'Crear QR' });
+      if (pass === null) return;
+      if (pass.length < 4) return toast('Contraseña de 4 caracteres o más');
       const j = await api('crearAlta');
       const net = LS.get('netKey');
       const payload = { api: API(), code: j.code, vin: LS.get('vin'), key: net ? await TC.wrapSecret(net, pass) : null };
@@ -553,11 +571,12 @@
       if (p.api) LS.set('api', p.api);
       if (p.vin) LS.set('vin', p.vin);
       if (p.key) {
-        const pass = prompt('Contraseña que pusiste en el móvil principal:');
+        const pass = await preguntar('🔑 Contraseña', 'Escribe la contraseña que te han dado para este mando.', { tipo: 'password', placeholder: 'Contraseña' }, { ok: 'Entrar' });
+        if (pass === null) return;
         const jwk = await TC.unwrapSecret(p.key, pass || '');
         LS.set('netKey', jwk); keys.net = null;
       }
-      const nombre = pedirNombre(); LS.set('nombre', nombre);
+      const nombre = await pedirNombre(); LS.set('nombre', nombre);
       const j = await api('alta', { code: p.code, nombre });
       LS.set('devToken', j.token); LS.set('admin', false); LS.del('bleKey'); LS.del('blePaired'); LS.del('bioId'); aplicarRol();
       if (await BIO.registrar(LS.get('nombre') || deviceName())) toast('🔒 Mando protegido con tu huella o PIN');
@@ -585,7 +604,7 @@
   }
   function pararCam() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; $('cam').classList.add('hidden'); }
   function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
-  function pedirNombre() { const n = prompt('¿Cómo se llama este móvil? (saldrá en el historial)', deviceName()); return (n || deviceName()).trim().slice(0, 40); }
+  async function pedirNombre() { const n = await preguntar('📱 Nombre de este móvil', 'Saldrá en el historial para saber quién usó el coche.', { valor: deviceName(), placeholder: 'Ej: Móvil de Ana' }, { ok: 'Guardar', cancelar: '' }); return (n || deviceName()).trim().slice(0, 40); }
   function deviceName() {
     const ua = navigator.userAgent;
     const m = ua.match(/Android [\d.]+; ([^;)]+)/); if (m) return m[1].replace(/Build.*/, '').trim();
@@ -736,7 +755,7 @@
     await oauthReturn();
     if (location.hash.startsWith('#unir=')) {
       const code = location.hash; history.replaceState(null, '', REDIRECT);
-      if (!LS.get('devToken') || confirm('Este móvil ya está dado de alta. ¿Unirlo de nuevo con este QR?')) { lucas('idle', '¡Bienvenido! Te uno al mando 🎮'); await unirse(code); }
+      if (!LS.get('devToken') || await confirmar('Este móvil ya es un mando', '¿Unirlo de nuevo con este QR?', { ok: 'Unir de nuevo' })) { lucas('idle', '¡Bienvenido! Te uno al mando 🎮'); await unirse(code); }
     }
     if (!LS.get('vin')) lucas('idle', '¡Hola, jefe! Empieza en Ajustes ⚙️');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
