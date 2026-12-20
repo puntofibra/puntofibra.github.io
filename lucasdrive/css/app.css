@@ -117,7 +117,7 @@ input:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 10px rgba(29,255
 .list .it span{flex:1} .list .it small{color:var(--dim)}
 .list .it button{border:1px solid var(--pink);background:none;color:var(--pink);border-radius:8px;padding:4px 10px}
 .qr{margin-top:10px;background:#fff;padding:12px;border-radius:12px;text-align:center;color:#000}
-.qr img{width:100%;max-width:280px}
+.qr img{width:100%;max-width:280px;height:auto!important;aspect-ratio:1/1;image-rendering:pixelated;display:block;margin:0 auto}
 .cam{width:100%;border-radius:12px;margin-top:10px;border:1px solid var(--g)}
 details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .ver{color:var(--dim);font-size:12px;text-align:center}

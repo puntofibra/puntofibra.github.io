@@ -61,7 +61,7 @@
     } catch (e) {}
   }
   try { cargarVoz(); speechSynthesis.onvoiceschanged = cargarVoz; } catch (e) {}
-  const FRASES = {"¿Algo más, jefe?": "f00", "Primero pon el VIN en Ajustes": "f01", "Despertando el coche": "f02", "El coche duerme, lo despierto": "f03", "¡Aquí tienes el estado, jefe!": "f04", "Toca la tarjeta-llave en la consola central": "f05", "¡Emparejado! Ya soy tu llave": "f06", "Conectando con Tesla": "f07", "¡Conectado con tu Tesla por internet!": "f08", "¡Este móvil ya es un mando!": "f09", "No pude cargar el protocolo": "f10", "¡Bienvenido! Te uno al mando": "f11", "¡Hola, jefe! Empieza en Ajustes": "f12", "Preparando para conducir": "f13", "Abriendo": "f14", "Cerrando": "f15", "Abriendo maletero": "f16", "Abriendo frunk": "f17", "Pitando": "f18", "Encendiendo luces": "f19", "Encendiendo clima": "f20", "Apagando clima": "f21", "Activando carga": "f22", "Parando carga": "f23", "Soltando cable": "f24", "¡Coche listo! Pisa el freno y a rodar": "f25", "¡Abierto!": "f26", "¡Cerrado y seguro!": "f27", "¡Maletero abierto!": "f28", "¡Frunk abierto!": "f29", "¡Pi-piii!": "f30", "¡Luces!": "f31", "Clima en marcha": "f32", "Clima apagado": "f33", "¡Cargando!": "f34", "Carga parada": "f35", "¡Cable suelto! Ya puedes quitarlo": "f36", "¡Hola, jefe! Ya puedo hablar.": "f37", "Algo ha fallado": "f38"};
+  const FRASES = {"¿Algo más, jefe?": "f00", "Primero pon el VIN en Ajustes": "f01", "Despertando el coche": "f02", "El coche duerme, lo despierto": "f03", "¡Aquí tienes el estado, jefe!": "f04", "Toca la tarjeta-llave en la consola central": "f05", "¡Emparejado! Ya soy tu llave": "f06", "Conectando con Tesla": "f07", "¡Conectado con tu Tesla por internet!": "f08", "¡Este móvil ya es un mando!": "f09", "No pude cargar el protocolo": "f10", "¡Bienvenido! Te uno al mando": "f11", "¡Hola, jefe! Empieza en Ajustes": "f12", "Preparando para conducir": "f13", "Abriendo": "f14", "Cerrando": "f15", "Abriendo maletero": "f16", "Abriendo frunk": "f17", "Pitando": "f18", "Encendiendo luces": "f19", "Encendiendo clima": "f20", "Apagando clima": "f21", "Activando carga": "f22", "Parando carga": "f23", "Soltando cable": "f24", "¡Coche listo! Pisa el freno y a rodar": "f25", "¡Abierto!": "f26", "¡Cerrado y seguro!": "f27", "¡Maletero abierto!": "f28", "¡Frunk abierto!": "f29", "¡Pi-piii!": "f30", "¡Luces!": "f31", "Clima en marcha": "f32", "Clima apagado": "f33", "¡Cargando!": "f34", "Carga parada": "f35", "¡Cable suelto! Ya puedes quitarlo": "f36", "¡Hola, jefe! Ya puedo hablar.": "f37", "Algo ha fallado": "f38", "Ya estaba cargando": "f39", "No estaba cargando": "f40", "La batería ya está cargada": "f41", "El coche no despierta. Puede tener poca cobertura, prueba en un momento": "f42"};
   const normFrase = t => t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '').replace(/\s+/g, ' ').trim();
   let audioLucas = null;
   function hablar(t) {
@@ -324,6 +324,12 @@
           if (['unlock', 'lock', 'trunk', 'frunk', 'climaOn', 'climaOff', 'cargaOn', 'cargaOff'].includes(cmdName)) setTimeout(() => leerEstado(false), 2500);
           return;
         } catch (e) {
+          const bien = benigno(cmdName, e.message);
+          if (bien) {
+            log('NET ✓ ' + e.message, 'o'); anotar(cmdName, kind, true, '');
+            btn && flashBtn(btn, 'ok'); lucas('ok', bien); return;
+          }
+          if (e.offline) e.message = NO_DESPIERTA;
           lastErr = e; log((kind === 'ble' ? 'BT' : 'NET') + ' ✗ ' + e.message, 'e');
           if (e.name === 'NotFoundError' && mode === 'auto') continue; // canceló el selector
         }
@@ -366,15 +372,33 @@
     catch (e) {
       if (!e.offline) throw e;
       lucas('busy', 'El coche duerme, lo despierto…'); log('Coche dormido, despertando por internet');
-      await api('despertar', { vin: LS.get('vin') });
-      for (let i = 0; i < 15; i++) {
-        await sleep(3000);
-        const st = await api('estadoCoche', { vin: LS.get('vin') }).catch(() => ({}));
-        if (st.state === 'online') break;
-      }
+      if (!await despertarCoche()) throw new Error(NO_DESPIERTA);
       lucas('busy', LABEL[cmdName] + '…');
       return await run('net', cmdName, { timeout: 30000 });
     }
+  }
+  const NO_DESPIERTA = 'El coche no despierta. Puede tener poca cobertura, prueba en un momento';
+  async function despertarCoche() {
+    const vin = LS.get('vin');
+    try { await api('despertar', { vin }); } catch (e) { log('Despertar: ' + e.message, 'e'); }
+    const t0 = Date.now();
+    for (let i = 0; i < 30; i++) {
+      await sleep(3000);
+      const st = await api('estadoCoche', { vin }).catch(() => ({}));
+      $('bubble').textContent = 'Despertando el coche… ' + Math.round((Date.now() - t0) / 1000) + ' s';
+      if (st.state === 'online') { log('Coche despierto en ' + Math.round((Date.now() - t0) / 1000) + ' s', 'o'); return true; }
+      if (i === 10) { try { await api('despertar', { vin }); } catch (e) {} } // segundo intento
+    }
+    return false;
+  }
+  // Respuestas del coche que no son un fallo de verdad
+  function benigno(cmdName, msg) {
+    msg = msg || '';
+    if (/ALREADY_ON/.test(msg) && cmdName === 'drive') return DONE.drive;
+    if (/is_charging/.test(msg)) return 'Ya estaba cargando';
+    if (/not_charging/.test(msg)) return 'No estaba cargando';
+    if (/complete/.test(msg) && cmdName === 'cargaOn') return 'La batería ya está cargada';
+    return null;
   }
   function success(cmdName, btn) {
     btn && flashBtn(btn, 'ok');
@@ -476,7 +500,10 @@
     if (dormido && NET.usable() && !BLE.connected()) {
       if (!await confirmar('😴 El coche está dormido', '¿Lo despierto para ver el estado actual? Gasta un poco de crédito.', { ok: 'Despertar' })) return;
       lucas('busy', 'Despertando el coche…');
-      await leerEstado(true); lucas('idle', '¡Aquí tienes el estado, jefe!');
+      $('btnRefrescar').classList.add('girando');
+      const ok = await despertarCoche();
+      await leerEstado(false);
+      if (ok && !dormido) lucas('ok', '¡Aquí tienes el estado, jefe!'); else lucas('bad', NO_DESPIERTA);
     } else leerEstado(false);
   }
 
@@ -775,7 +802,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 35;
+  const APP_V = 36;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
