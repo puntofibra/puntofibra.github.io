@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LUCAS DRIVE</title>
+<meta name="theme-color" content="#030807">
+<meta name="description" content="Tu mando neón para el coche, con Lucas. Bluetooth e internet.">
+<meta property="og:title" content="LUCAS DRIVE">
+<meta property="og:description" content="Mi mando neón para el coche, con Lucas.">
+<meta property="og:image" content="https://puntofibra.github.io/lucasdrive/img/icon-512.png">
+<meta property="og:url" content="https://puntofibra.github.io/lucasdrive/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="bg"><div class="grid"></div><div class="scan"></div></div>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand"><span class="b1">LUCAS</span><span class="b2">DRIVE</span></div>
+    <div class="link" id="linkChip"><i></i><span id="linkTxt">Sin conexión</span></div>
+    <button class="icon-btn" id="btnAjustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
+  </header>
+
+  <section class="hero">
+    <div class="car-wrap">
+      <svg class="car" viewBox="0 0 400 160" aria-hidden="true">
+        <defs>
+          <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#1dffa0"/><stop offset="1" stop-color="#19e6ff"/></linearGradient>
+          <filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <g filter="url(#glow)" fill="none" stroke="url(#gl)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 112 L26 92 Q30 80 46 77 L104 70 Q142 40 196 36 Q262 33 304 66 L352 76 Q376 82 380 98 L382 112"/>
+          <path d="M22 112 L58 112 M114 112 L284 112 M340 112 L382 112"/>
+          <circle cx="86" cy="112" r="25"/><circle cx="86" cy="112" r="11" opacity=".6"/>
+          <circle cx="312" cy="112" r="25"/><circle cx="312" cy="112" r="11" opacity=".6"/>
+          <path d="M116 70 Q150 47 196 44 L200 70 Z" opacity=".75"/>
+          <path d="M210 44 Q262 43 292 68 L212 70 Z" opacity=".75"/>
+          <path class="lamp-f" d="M360 84 L378 90"/>
+          <path class="lamp-r" d="M24 90 L36 88" stroke="#ff3d6e"/>
+          <path class="door" d="M200 70 L202 108" opacity=".5"/>
+        </g>
+        <g class="beams" fill="url(#gl)"><path d="M380 88 L400 76 L400 104 Z" opacity=".35"/></g>
+      </svg>
+      <div class="lock-badge" id="lockBadge"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    </div>
+    <div class="lucas-wrap">
+      <div class="bubble" id="bubble">¡Hola, jefe! ¿Qué hacemos?</div>
+      <div class="lucas" id="lucas">
+        <img id="lucasImg" src="img/lucas-saluda.webp" alt="Lucas">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="seg" id="seg">
+      <button data-mode="auto" class="on">Auto</button>
+      <button data-mode="ble">Bluetooth</button>
+      <button data-mode="net">Internet</button>
+    </div>
+
+    <div class="pad">
+      <button class="key k-unlock" data-cmd="unlock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg><b>Abrir</b></button>
+      <button class="key k-lock" data-cmd="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>Cerrar</b></button>
+      <button class="key" data-cmd="trunk"><svg viewBox="0 0 24 24"><path d="M3 15h18l-2-6H9L6 6H4z"/><path d="M5 15v3h3v-3M16 15v3h3v-3"/><path d="M6 6 3 3"/></svg><b>Maletero</b></button>
+      <button class="key" data-cmd="frunk"><svg viewBox="0 0 24 24"><path d="M21 15H3l2-6h10l3-3h2z"/><path d="M5 15v3h3v-3M16 15v3h3v-3"/><path d="m18 6 3-3"/></svg><b>Frunk</b></button>
+      <button class="key" data-cmd="honk"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><b>Pitar</b></button>
+      <button class="key" data-cmd="flash"><svg viewBox="0 0 24 24"><path d="M9 6a6 6 0 0 0 0 12h1V6z"/><path d="M14 8h7M14 12h7M14 16h7"/></svg><b>Luces</b></button>
+    </div>
+
+    <div class="row2">
+      <button class="mini" data-cmd="climaOn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 4-4 7M14 12c4 0 7 1 7 4s-4 2-7-4M12 14c0 4-1 7-4 7s-2-4 4-7M10 12c-4 0-7-1-7-4s4-2 7 4"/></svg>Clima ON</button>
+      <button class="mini" data-cmd="climaOff"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>Clima OFF</button>
+    </div>
+
+    <div class="row2 approw">
+      <button class="mini" id="btnInstalarMain"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Instalar</button>
+      <button class="mini" id="btnCompartirMain"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir</button>
+    </div>
+
+    <div class="log" id="log"></div>
+  </section>
+</div>
+
+<!-- AJUSTES -->
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Ajustes</h2><button class="icon-btn" id="btnCerrarAjustes" aria-label="Cerrar">✕</button></div>
+
+    <div class="sec">
+      <h3>🚗 Coche</h3>
+      <label>VIN (bastidor)<input id="inVin" maxlength="17" autocapitalize="characters" placeholder="17 caracteres"></label>
+      <p class="hint">Está en la pantalla del coche: Controles → Software, o en la app de Tesla.</p>
+      <button class="btn" id="btnGuardarVin">Guardar VIN</button>
+    </div>
+
+    <div class="sec">
+      <h3>📡 Bluetooth (este móvil)</h3>
+      <p class="st" id="stBle">—</p>
+      <button class="btn" id="btnEmparejarBle">Emparejar este móvil con el coche</button>
+      <p class="hint">Ve al coche, pulsa el botón y cuando lo pida toca la tarjeta-llave en la consola central. Solo Android con Chrome.</p>
+    </div>
+
+    <div class="sec">
+      <h3>🌐 Internet</h3>
+      <p class="st" id="stNet">—</p>
+      <div id="netSetup">
+        <label>Client ID de Tesla<input id="inClientId" autocomplete="off"></label>
+        <label>Client Secret de Tesla<input id="inClientSecret" type="password" autocomplete="off" name="secret"></label>
+        <button class="btn" id="btnConfigurar">Guardar en mi servidor</button>
+        <p class="hint">Se guardan en tu Apps Script, nunca en el móvil.</p>
+      </div>
+      <div id="netAdmin" class="hidden">
+        <button class="btn" id="btnLoginTesla">Iniciar sesión con Tesla</button>
+        <button class="btn ghost" id="btnVerPem">Ver llave pública de internet</button>
+        <button class="btn ghost" id="btnRegistrarDominio">Registrar dominio en Tesla</button>
+        <a class="btn ghost" id="lnkEmparejarNet" href="https://tesla.com/_ak/puntofibra.github.io" target="_blank" rel="noopener">Emparejar llave de internet (app de Tesla)</a>
+        <button class="btn ghost" id="btnCambiarLlave">Cambiar llave de internet</button>
+      </div>
+      <pre class="pem hidden" id="pemBox"></pre>
+    </div>
+
+    <div class="sec" id="secDisp">
+      <h3>📱 Dispositivos</h3>
+      <div id="listaDisp" class="list"></div>
+      <button class="btn" id="btnNuevoDisp">Añadir otro móvil (QR)</button>
+      <div id="qrBox" class="qr hidden"></div>
+    </div>
+
+    <div class="sec" id="secHist">
+      <h3>🕑 Historial</h3>
+      <p class="hint">Quién hizo qué con el coche desde LUCAS DRIVE.</p>
+      <button class="btn" id="btnHistorial">Ver historial</button>
+      <div id="listaHist" class="list"></div>
+    </div>
+
+    <div class="sec">
+      <h3>🔑 Unirme a un mando existente</h3>
+      <p class="hint">En el móvil principal pulsa «Añadir otro móvil» y escanea aquí el QR.</p>
+      <button class="btn" id="btnEscanear">Escanear QR</button>
+      <details><summary>Pegar código a mano</summary><textarea id="inCodigo" rows="3" placeholder="LDJ…"></textarea><button class="btn ghost" id="btnUnirCodigo">Unirme</button></details>
+      <video id="cam" class="cam hidden" playsinline muted></video>
+    </div>
+
+    <div class="sec">
+      <h3>⚙️ App</h3>
+      <button class="btn" id="btnInstalar">Instalar app</button>
+      <button class="btn ghost" id="btnCompartir">Compartir app</button>
+      <p class="hint" id="iosHint"></p>
+      <p class="ver">LUCAS DRIVE v1.0</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/vendor/protobuf.min.js"></script>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/tesla-core.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

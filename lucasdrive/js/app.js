@@ -1,0 +1,562 @@
+/* LUCAS DRIVE — app */
+(function () {
+  'use strict';
+  const TC = window.TeslaCore, U = TC.util;
+  const $ = (id) => document.getElementById(id);
+  const LS = {
+    get: (k, d) => { try { const v = localStorage.getItem('ld.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: (k, v) => { try { localStorage.setItem('ld.' + k, JSON.stringify(v)); } catch (e) {} },
+    del: (k) => { try { localStorage.removeItem('ld.' + k); } catch (e) {} }
+  };
+  // URL del backend (Apps Script). Se puede cambiar guardando ld.api.
+  const API_DEFAULT = '';
+  const API = () => LS.get('api', API_DEFAULT);
+  const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+  const SVC = '00000211-b2d1-43f0-9b88-960cebf8b91e', TX = '00000212-b2d1-43f0-9b88-960cebf8b91e', RX = '00000213-b2d1-43f0-9b88-960cebf8b91e';
+  const D = TC.DOMAIN;
+
+  let ready = false, mode = LS.get('mode', 'auto');
+
+  // ---------- UI: Lucas, bocadillo, log ----------
+  const IMG = { idle: 'img/lucas-saluda.webp', busy: 'img/lucas-senala.webp', ok: 'img/lucas-celebra.webp', bad: 'img/lucas-vuela.webp' };
+  let moodTimer;
+  function lucas(mood, text) {
+    $('lucasImg').src = IMG[mood] || IMG.idle;
+    $('lucas').classList.toggle('go', mood === 'busy');
+    if (text) { $('bubble').textContent = text; }
+    $('bubble').classList.toggle('err', mood === 'bad');
+    clearTimeout(moodTimer);
+    if (mood === 'ok' || mood === 'bad') moodTimer = setTimeout(() => lucas('idle', '¿Algo más, jefe?'), mood === 'bad' ? 7000 : 4000);
+  }
+  function log(t, cls) {
+    const d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString('es-ES').slice(0, 5) + '  ' + t; if (cls) d.className = cls;
+    $('log').prepend(d); while ($('log').children.length > 30) $('log').lastChild.remove();
+  }
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 3200); }
+  function link(kind, txt, busy) { const c = $('linkChip'); c.className = 'link ' + (kind || '') + (busy ? ' busy' : ''); $('linkTxt').textContent = txt; }
+
+  // ---------- llaves ----------
+  const keys = {};
+  async function getKey(name, create) {
+    if (keys[name]) return keys[name];
+    const saved = LS.get(name + 'Key');
+    if (saved) return (keys[name] = await TC.importKeyJwk(saved));
+    if (!create) return null;
+    const pair = await TC.generateKey();
+    LS.set(name + 'Key', await TC.exportKeyJwk(pair));
+    return (keys[name] = pair);
+  }
+
+  // ---------- backend ----------
+  async function api(accion, data) {
+    if (!API()) throw new Error('Falta la dirección del servidor (Apps Script)');
+    const body = Object.assign({ accion, token: LS.get('devToken', '') }, data || {});
+    const r = await fetch(API(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.error) { const e = new Error(j.error); e.code = j.code; throw e; }
+    return j;
+  }
+
+  // ---------- enlace Bluetooth ----------
+  const BLE = {
+    dev: null, tx: null, buf: new Uint8Array(0), lastRx: 0, listeners: new Set(),
+    supported: () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice),
+    connected() { return !!(this.dev && this.dev.gatt && this.dev.gatt.connected && this.tx); },
+    async connect(vin) {
+      if (this.connected()) return;
+      if (!this.supported()) throw new Error('Este navegador no tiene Bluetooth web (usa Chrome en Android)');
+      const name = await TC.bleName(vin);
+      link('ble', 'Buscando…', true);
+      let dev = null;
+      if (navigator.bluetooth.getDevices) { try { dev = (await navigator.bluetooth.getDevices()).find(d => d.name === name) || null; } catch (e) {} }
+      if (!dev) dev = await navigator.bluetooth.requestDevice({ filters: [{ name }], optionalServices: [SVC] });
+      this.dev = dev;
+      dev.addEventListener('gattserverdisconnected', () => { this.tx = null; refreshLink(); log('Bluetooth desconectado'); });
+      const server = await withTimeout(dev.gatt.connect(), 15000, 'No encuentro el coche por Bluetooth (¿estás cerca?)');
+      const svc = await server.getPrimaryService(SVC);
+      this.tx = await svc.getCharacteristic(TX);
+      const rx = await svc.getCharacteristic(RX);
+      rx.addEventListener('characteristicvaluechanged', (ev) => this.onData(new Uint8Array(ev.target.value.buffer)));
+      await rx.startNotifications();
+      this.buf = new Uint8Array(0);
+      log('Bluetooth conectado', 'o'); refreshLink();
+    },
+    onData(chunk) {
+      if (Date.now() - this.lastRx > 1000) this.buf = new Uint8Array(0);
+      this.lastRx = Date.now();
+      this.buf = U.concat(this.buf, chunk);
+      while (this.buf.length >= 2) {
+        const len = this.buf[0] * 256 + this.buf[1];
+        if (len > 1024) { this.buf = new Uint8Array(0); return; }
+        if (this.buf.length < 2 + len) return;
+        const frame = this.buf.slice(2, 2 + len); this.buf = this.buf.slice(2 + len);
+        let rm = null; try { rm = TC.T.RM.decode(frame); } catch (e) {}
+        if (rm) this.listeners.forEach(fn => fn(rm));
+      }
+    },
+    async send(bytes) {
+      const out = U.concat(new Uint8Array([bytes.length >> 8, bytes.length & 255]), bytes);
+      for (let i = 0; i < out.length; i += 20) {
+        const part = out.slice(i, i + 20);
+        if (this.tx.writeValueWithResponse) await this.tx.writeValueWithResponse(part); else await this.tx.writeValue(part);
+      }
+    },
+    // Envía y espera respuestas dirigidas a nuestra dirección. handler devuelve {done, value}
+    roundtrip(bytes, handler, timeout) {
+      const req = TC.T.RM.decode(bytes);
+      const addr = req.fromDestination && req.fromDestination.routingAddress;
+      return new Promise((resolve, reject) => {
+        let finished = false;
+        const t = setTimeout(() => { done(); reject(timeoutErr()); }, timeout || 6000);
+        const done = () => { finished = true; clearTimeout(t); this.listeners.delete(fn); };
+        const fn = async (rm) => {
+          const to = rm.toDestination && rm.toDestination.routingAddress;
+          if (addr && to && to.length && !U.eq(U.bytes(to), U.bytes(addr))) return;
+          try { const r = await handler(rm); if (r && r.done && !finished) { done(); resolve(r.value); } }
+          catch (e) { if (!finished) { done(); reject(e); } }
+        };
+        this.listeners.add(fn);
+        this.send(bytes).catch(e => { done(); reject(e); });
+      });
+    },
+    rawSend(bytes) { return this.send(bytes); }
+  };
+  function timeoutErr() { const e = new Error('El coche no responde'); e.timeout = true; return e; }
+  function withTimeout(p, ms, msg) { return Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error(msg)), ms))]); }
+
+  // ---------- enlace internet ----------
+  const NET = {
+    usable: () => !!(API() && LS.get('devToken') && LS.get('netKey')),
+    async roundtrip(bytes, handler) {
+      const j = await api('comando', { vin: LS.get('vin'), msg: U.b64(bytes) });
+      if (j.offline) { const e = new Error('offline'); e.offline = true; throw e; }
+      const rm = TC.T.RM.decode(U.unb64(j.response));
+      const r = await handler(rm);
+      return r && r.done ? r.value : undefined;
+    }
+  };
+
+  // ---------- sesiones ----------
+  const sessions = {};
+  async function getSession(kind, domain) {
+    const id = kind + domain, vin = LS.get('vin');
+    if (sessions[id] && sessions[id].vin === vin) return sessions[id];
+    const pair = await getKey(kind === 'ble' ? 'ble' : 'net', false);
+    if (!pair) throw new Error(kind === 'ble' ? 'Este móvil aún no está emparejado por Bluetooth' : 'Este móvil no tiene la llave de internet');
+    const s = new TC.Session(pair, vin, domain);
+    if (kind === 'net') { const c = LS.get('sess' + domain); if (c && c.vin === vin) await importSession(s, c); }
+    return (sessions[id] = s);
+  }
+  async function importSession(s, c) {
+    try {
+      s.vehiclePub = U.unhex(c.vp); s.K = await TC.sharedK(s.pair, s.vehiclePub); s.epoch = U.unhex(c.ep);
+      s.counter = c.ct; s.timeZero = c.tz; s.setTime = c.st; s.supportsDetached = c.dt; s.ready = true;
+    } catch (e) { s.ready = false; }
+  }
+  function saveSession(s) {
+    LS.set('sess' + s.domain, { vin: s.vin, vp: U.hex(s.vehiclePub), ep: U.hex(s.epoch), ct: s.counter, tz: s.timeZero, st: s.setTime, dt: s.supportsDetached });
+  }
+
+  async function hello(linkObj, s, timeout) {
+    const h = await s.helloRequest();
+    await linkObj.roundtrip(h.bytes, async (rm) => {
+      if (rm.sessionInfo && rm.sessionInfo.length) { await s.applySessionInfo(rm, h.uuid); return { done: true }; }
+      const f = rm.signedMessageStatus && rm.signedMessageStatus.signedMessageFault;
+      if (f) throw new Error(TC.faultText(f));
+    }, timeout);
+  }
+
+  // Ejecuta una orden firmada por un enlace concreto
+  async function run(kind, cmdName, opts) {
+    const cmd = TC.CMD[cmdName], linkObj = kind === 'ble' ? BLE : NET;
+    const s = await getSession(kind, cmd.domain);
+    const method = kind === 'ble' ? 'gcm' : (cmd.domain === D.INFOTAINMENT && s.supportsDetached ? 'detached' : 'hmac');
+    if (!s.ready) await hello(linkObj, s, opts && opts.helloTimeout);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const m = kind === 'ble' ? 'gcm' : (cmd.domain === D.INFOTAINMENT && s.supportsDetached ? 'detached' : 'hmac');
+      const signed = await s.sign(cmd.payload(), m || method);
+      let resync = false;
+      const result = await linkObj.roundtrip(signed.bytes, async (rm) => {
+        const f = (rm.signedMessageStatus && rm.signedMessageStatus.signedMessageFault) || 0;
+        if (f) {
+          if (TC.RESYNC.has(f) && rm.sessionInfo && rm.sessionInfo.length) { await s.applySessionInfo(rm, signed.uuid); resync = true; return { done: true }; }
+          throw new Error(TC.faultText(f));
+        }
+        const st = rm.signedMessageStatus && rm.signedMessageStatus.operationStatus;
+        if (st === 1 && !(rm.protobufMessageAsBytes && rm.protobufMessageAsBytes.length)) return; // espera
+        const pt = await s.openResponse(rm, signed.reqHash);
+        const d = TC.describePayload(cmd.domain, pt);
+        if (!d.ok) throw new Error(d.error);
+        if (d.final || kind === 'net') return { done: true, value: d };
+      }, opts && opts.timeout);
+      if (kind === 'net') saveSession(s);
+      if (!resync) return result;
+      log('Sesión resincronizada, reintento…');
+    }
+    throw new Error('No se pudo sincronizar con el coche');
+  }
+
+  // ---------- orquestación ----------
+  const LABEL = { unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima' };
+  const DONE = { unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado' };
+  let busy = false;
+
+  async function exec(cmdName, btn) {
+    if (busy) return;
+    if (!LS.get('vin')) { lucas('bad', 'Primero pon el VIN en Ajustes ⚙️'); openSheet(); return; }
+    busy = true; btn && btn.classList.add('busy');
+    lucas('busy', LABEL[cmdName] + '…');
+    try {
+      const order = pickOrder();
+      if (!order.length) throw new Error('No hay ninguna vía lista: empareja por Bluetooth o activa internet en Ajustes');
+      let lastErr;
+      for (const kind of order) {
+        try {
+          if (kind === 'ble') await runBle(cmdName); else await runNet(cmdName);
+          log((kind === 'ble' ? 'BT' : 'NET') + ' ✓ ' + LABEL[cmdName], 'o');
+          anotar(cmdName, kind, true, '');
+          success(cmdName, btn); return;
+        } catch (e) {
+          lastErr = e; log((kind === 'ble' ? 'BT' : 'NET') + ' ✗ ' + e.message, 'e');
+          if (e.name === 'NotFoundError' && mode === 'auto') continue; // canceló el selector
+        }
+      }
+      throw lastErr;
+    } catch (e) {
+      anotar(cmdName, pickOrder().join('+') || '-', false, e.message || '');
+      btn && flashBtn(btn, 'bad');
+      lucas('bad', e.message || 'Algo ha fallado');
+    } finally { busy = false; btn && btn.classList.remove('busy'); refreshLink(); }
+  }
+  function pickOrder() {
+    const bleOk = BLE.supported() && !!LS.get('bleKey'), netOk = NET.usable();
+    if (mode === 'ble') return ['ble'];
+    if (mode === 'net') return ['net'];
+    const o = []; if (bleOk) o.push('ble'); if (netOk) o.push('net'); return o;
+  }
+  async function runBle(cmdName) {
+    await BLE.connect(LS.get('vin'));
+    link('ble', 'Bluetooth', true);
+    const cmd = TC.CMD[cmdName];
+    if (cmd.domain === D.INFOTAINMENT) {
+      try { return await run('ble', cmdName, { helloTimeout: 5000, timeout: 8000 }); }
+      catch (e) {
+        if (!e.timeout) throw e;
+        lucas('busy', 'Despertando el coche…'); log('Infotainment dormido, despertando');
+        await run('ble', 'wake');
+        await sleep(6000);
+        sessions['ble' + D.INFOTAINMENT] = null;
+        return await run('ble', cmdName, { helloTimeout: 12000, timeout: 10000 });
+      }
+    }
+    return run('ble', cmdName, { timeout: 8000 });
+  }
+  async function runNet(cmdName) {
+    link('net', 'Internet', true);
+    try { return await run('net', cmdName, { timeout: 30000 }); }
+    catch (e) {
+      if (!e.offline) throw e;
+      lucas('busy', 'El coche duerme, lo despierto…'); log('Coche dormido, despertando por internet');
+      await api('despertar', { vin: LS.get('vin') });
+      for (let i = 0; i < 15; i++) {
+        await sleep(3000);
+        const st = await api('estadoCoche', { vin: LS.get('vin') }).catch(() => ({}));
+        if (st.state === 'online') break;
+      }
+      lucas('busy', LABEL[cmdName] + '…');
+      return await run('net', cmdName, { timeout: 30000 });
+    }
+  }
+  function success(cmdName, btn) {
+    btn && flashBtn(btn, 'ok');
+    lucas('ok', DONE[cmdName]);
+    const car = document.querySelector('.car');
+    if (cmdName === 'flash') { car.classList.remove('flash'); void car.offsetWidth; car.classList.add('flash'); }
+    if (cmdName === 'honk') { car.classList.remove('honk'); void car.offsetWidth; car.classList.add('honk'); beep(); }
+    if (cmdName === 'unlock') $('lockBadge').classList.add('open');
+    if (cmdName === 'lock') $('lockBadge').classList.remove('open');
+    if (navigator.vibrate) navigator.vibrate(cmdName === 'lock' ? [40, 60, 40] : 50);
+  }
+  function flashBtn(b, cls) { b.classList.add(cls); setTimeout(() => b.classList.remove(cls), 1600); }
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  function beep() {
+    try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(), g = a.createGain();
+      o.type = 'square'; o.frequency.value = 440; g.gain.value = .05; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .25); } catch (e) {}
+  }
+  function refreshLink() {
+    if (BLE.connected()) return link('ble', 'Bluetooth');
+    if (NET.usable()) return link('net', 'Internet');
+    if (LS.get('bleKey') && BLE.supported()) return link('', 'BT listo');
+    link('', 'Sin conexión');
+  }
+
+  // ---------- historial ----------
+  function anotar(cmd, via, ok, err) {
+    if (!API() || !LS.get('devToken')) return;
+    const q = LS.get('pend', []); q.push({ t: Date.now(), cmd, via: via === 'ble' ? 'Bluetooth' : via === 'net' ? 'Internet' : via, ok, err: (err || '').slice(0, 120) });
+    LS.set('pend', q.slice(-200)); subirPendientes();
+  }
+  let subiendo = false;
+  async function subirPendientes() {
+    const q = LS.get('pend', []); if (!q.length || subiendo || !navigator.onLine) return;
+    subiendo = true;
+    try { await api('anotar', { items: q }); LS.set('pend', LS.get('pend', []).slice(q.length)); } catch (e) {} finally { subiendo = false; }
+  }
+  window.addEventListener('online', subirPendientes);
+  const NOMBRE_CMD = { unlock: 'Abrir', lock: 'Cerrar', trunk: 'Maletero', frunk: 'Frunk', honk: 'Pitar', flash: 'Luces', climaOn: 'Clima ON', climaOff: 'Clima OFF' };
+  async function verHistorial() {
+    const box = $('listaHist'); box.innerHTML = '<p class="hint">Cargando…</p>';
+    try {
+      const j = await api('historial');
+      box.innerHTML = j.items.length ? '' : '<p class="hint">Aún no hay nada.</p>';
+      j.items.forEach(h => {
+        const it = document.createElement('div'); it.className = 'it';
+        it.innerHTML = '<span></span><small></small>';
+        it.querySelector('span').textContent = (h.ok ? '✔ ' : '✗ ') + h.disp + ' · ' + (NOMBRE_CMD[h.cmd] || h.cmd) + ' · ' + h.via;
+        it.querySelector('small').textContent = new Date(h.t).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        if (!h.ok && h.err) it.title = h.err;
+        box.appendChild(it);
+      });
+      if (j.hoja) { const a = document.createElement('a'); a.href = j.hoja; a.target = '_blank'; a.className = 'btn ghost'; a.textContent = 'Abrir hoja completa'; box.appendChild(a); }
+    } catch (e) { box.innerHTML = '<p class="hint"></p>'; box.firstChild.textContent = e.message; }
+  }
+
+  // ---------- emparejar Bluetooth ----------
+  async function pairBle() {
+    const vin = LS.get('vin'); if (!vin) return toast('Primero guarda el VIN');
+    const btn = $('btnEmparejarBle'); btn.disabled = true;
+    try {
+      const pair = await getKey('ble', true);
+      await BLE.connect(vin);
+      lucas('busy', 'Toca la tarjeta-llave en la consola central 💳');
+      $('stBle').textContent = 'Toca la tarjeta en la consola y acepta en la pantalla del coche…';
+      await BLE.rawSend(await TC.addKeyRequest(pair, 3 /* conductor */, 7 /* Android */));
+      // Comprueba cada 3 s si el coche ya conoce la llave
+      for (let i = 0; i < 25; i++) {
+        await sleep(3000);
+        try {
+          const s = new TC.Session(pair, vin, D.VCSEC);
+          await hello(BLE, s, 2500);
+          sessions['ble' + D.VCSEC] = s;
+          LS.set('blePaired', true);
+          lucas('ok', '¡Emparejado! Ya soy tu llave 🔑'); log('Llave Bluetooth emparejada', 'o');
+          refreshSettings(); return;
+        } catch (e) { if (!/KEY_NOT_ON_WHITELIST|no responde/.test(e.message)) log(e.message, 'e'); }
+      }
+      throw new Error('No se confirmó a tiempo. Vuelve a intentarlo');
+    } catch (e) { lucas('bad', e.message); $('stBle').textContent = e.message; }
+    finally { btn.disabled = false; }
+  }
+
+  // ---------- internet: configuración ----------
+  async function configurar() {
+    const clientId = $('inClientId').value.trim(), clientSecret = $('inClientSecret').value.trim();
+    if (!clientId || !clientSecret) return toast('Rellena los dos campos');
+    try {
+      const j = await api('configurar', { clientId, clientSecret, nombre: pedirNombre() });
+      if (j.token) LS.set('devToken', j.token);
+      LS.set('admin', true);
+      await getKey('net', true);
+      $('inClientSecret').value = '';
+      toast('Guardado en tu servidor ✔'); refreshSettings();
+    } catch (e) { toast(e.message); }
+  }
+  function loginTesla() {
+    const st = U.hex(U.rnd(12)); sessionStorage.setItem('ld.oauth', st);
+    api('clientId').then(j => {
+      const q = new URLSearchParams({ response_type: 'code', client_id: j.clientId, redirect_uri: REDIRECT, state: st, locale: 'es-ES', prompt_missing_scopes: 'true',
+        scope: 'openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds' });
+      location.href = 'https://auth.tesla.com/oauth2/v3/authorize?' + q;
+    }).catch(e => toast(e.message));
+  }
+  async function oauthReturn() {
+    const p = new URLSearchParams(location.search);
+    if (!p.get('code') && !p.get('error')) return;
+    history.replaceState(null, '', REDIRECT);
+    if (p.get('error')) return toast('Tesla: ' + p.get('error'));
+    if (p.get('state') !== sessionStorage.getItem('ld.oauth')) return toast('Respuesta de Tesla no válida');
+    try {
+      lucas('busy', 'Conectando con Tesla…');
+      await api('loginTesla', { code: p.get('code'), redirect: REDIRECT });
+      const v = await api('vehiculos');
+      if (v.vehiculos && v.vehiculos.length && !LS.get('vin')) LS.set('vin', v.vehiculos[0].vin);
+      lucas('ok', '¡Conectado con tu Tesla por internet! 🌐');
+    } catch (e) { lucas('bad', e.message); }
+    refreshSettings(); refreshLink();
+  }
+  async function verPem() {
+    const pair = await getKey('net', true);
+    const pem = await TC.publicPem(pair);
+    $('pemBox').textContent = pem; $('pemBox').classList.remove('hidden');
+    try { await navigator.clipboard.writeText(pem); toast('Llave pública copiada. Pégasela a Claude para publicarla'); } catch (e) {}
+  }
+  async function registrarDominio() {
+    try { await api('registrarDominio'); toast('Dominio registrado en Tesla ✔'); } catch (e) { toast(e.message); }
+  }
+  async function cambiarLlave() {
+    if (!confirm('Se creará una llave de internet nueva. Habrá que publicarla, registrar el dominio, emparejarla otra vez y volver a añadir los demás móviles. ¿Seguro?')) return;
+    LS.del('netKey'); keys.net = null; LS.del('sess2'); LS.del('sess3'); sessions.net2 = sessions.net3 = null;
+    await verPem(); toast('Llave nueva creada. Cópiala y pásamela para publicarla');
+  }
+
+  // ---------- dispositivos ----------
+  async function listarDisp() {
+    const box = $('listaDisp'); box.innerHTML = '';
+    if (!LS.get('admin') || !LS.get('devToken')) { box.innerHTML = '<p class="hint">Solo el móvil principal ve la lista.</p>'; return; }
+    try {
+      const j = await api('dispositivos');
+      j.dispositivos.forEach(d => {
+        const it = document.createElement('div'); it.className = 'it';
+        it.innerHTML = '<span></span><small></small>';
+        it.querySelector('span').textContent = d.nombre + (d.admin ? ' ⭐' : '') + (d.yo ? ' (este)' : '');
+        it.querySelector('small').textContent = d.ultimo ? new Date(d.ultimo).toLocaleDateString('es-ES') : '';
+        if (!d.yo) {
+          const b = document.createElement('button'); b.textContent = 'Revocar';
+          b.onclick = async () => { if (!confirm('¿Quitar ' + d.nombre + '?')) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
+          it.appendChild(b);
+        }
+        box.appendChild(it);
+      });
+    } catch (e) { box.innerHTML = '<p class="hint"></p>'; box.firstChild.textContent = e.message; }
+  }
+  async function nuevoDisp() {
+    try {
+      const pass = prompt('Elige una contraseña para pasar la llave (la pedirá el otro móvil):');
+      if (!pass || pass.length < 4) return toast('Contraseña de 4 caracteres o más');
+      const j = await api('crearAlta');
+      const net = LS.get('netKey');
+      const payload = { api: API(), code: j.code, vin: LS.get('vin'), key: net ? await TC.wrapSecret(net, pass) : null };
+      const txt = 'LDJ.' + btoa(JSON.stringify(payload));
+      const qr = qrcode(0, 'L'); qr.addData(txt); qr.make();
+      $('qrBox').innerHTML = qr.createImgTag(6, 8) + '<p>Escanéalo desde el otro móvil (válido 10 minutos)</p>';
+      $('qrBox').classList.remove('hidden');
+      try { await navigator.clipboard.writeText(txt); } catch (e) {}
+    } catch (e) { toast(e.message); }
+  }
+  async function unirse(txt) {
+    try {
+      txt = (txt || '').trim();
+      if (!txt.startsWith('LDJ.')) throw new Error('Ese código no es de LUCAS DRIVE');
+      const p = JSON.parse(atob(txt.slice(4)));
+      if (p.api) LS.set('api', p.api);
+      if (p.vin) LS.set('vin', p.vin);
+      if (p.key) {
+        const pass = prompt('Contraseña que pusiste en el móvil principal:');
+        const jwk = await TC.unwrapSecret(p.key, pass || '');
+        LS.set('netKey', jwk); keys.net = null;
+      }
+      const j = await api('alta', { code: p.code, nombre: pedirNombre() });
+      LS.set('devToken', j.token); LS.set('admin', false);
+      lucas('ok', '¡Este móvil ya es un mando! 🎮'); refreshSettings(); refreshLink();
+    } catch (e) { toast(e.message); }
+  }
+  let camStream;
+  async function escanear() {
+    const v = $('cam');
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      v.srcObject = camStream; v.classList.remove('hidden'); await v.play();
+      const det = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+      if (!det && !window.jsQR) await loadScript('js/vendor/jsQR.js');
+      const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+      const tick = async () => {
+        if (!camStream) return;
+        let val = null;
+        if (det) { const r = await det.detect(v).catch(() => []); if (r[0]) val = r[0].rawValue; }
+        else if (v.videoWidth) { cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height); const r = jsQR(d.data, d.width, d.height); if (r) val = r.data; }
+        if (val) { pararCam(); unirse(val); } else requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) { toast('No puedo abrir la cámara'); }
+  }
+  function pararCam() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; $('cam').classList.add('hidden'); }
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  function pedirNombre() { const n = prompt('¿Cómo se llama este móvil? (saldrá en el historial)', deviceName()); return (n || deviceName()).trim().slice(0, 40); }
+  function deviceName() {
+    const ua = navigator.userAgent;
+    const m = ua.match(/Android [\d.]+; ([^;)]+)/); if (m) return m[1].replace(/Build.*/, '').trim();
+    if (/iPhone/.test(ua)) return 'iPhone'; if (/iPad/.test(ua)) return 'iPad';
+    if (/Windows/.test(ua)) return 'PC Windows'; if (/Mac/.test(ua)) return 'Mac'; return 'Dispositivo';
+  }
+
+  // ---------- ajustes ----------
+  function openSheet() { $('sheet').classList.add('open'); refreshSettings(); }
+  function closeSheet() { $('sheet').classList.remove('open'); pararCam(); }
+  async function refreshSettings() {
+    $('inVin').value = LS.get('vin', '');
+    const bleOk = LS.get('blePaired');
+    $('stBle').textContent = !BLE.supported() ? 'Este navegador no tiene Bluetooth web' : bleOk ? '✔ Este móvil está emparejado' : 'Sin emparejar';
+    $('stBle').className = 'st ' + (bleOk ? 'ok' : 'no');
+    const tok = LS.get('devToken'), admin = LS.get('admin');
+    $('netSetup').classList.toggle('hidden', !!tok);
+    $('netAdmin').classList.toggle('hidden', !(tok && admin));
+    $('secDisp').classList.toggle('hidden', !(tok && admin));
+    $('secHist').classList.toggle('hidden', !(tok && admin));
+    if (!API()) { $('stNet').textContent = 'Servidor sin configurar'; $('stNet').className = 'st no'; return; }
+    if (!tok) { $('stNet').textContent = 'Sin activar'; $('stNet').className = 'st no'; return; }
+    try {
+      const e = await api('estado');
+      $('stNet').textContent = e.tesla ? '✔ Conectado con Tesla' + (e.vehiculo ? ' · ' + e.vehiculo : '') : 'Falta iniciar sesión con Tesla';
+      $('stNet').className = 'st ' + (e.tesla ? 'ok' : 'no');
+    } catch (err) {
+      $('stNet').textContent = err.message; $('stNet').className = 'st no';
+      if (err.code === 'revocado') { LS.del('devToken'); LS.del('netKey'); refreshSettings(); }
+    }
+    if (admin) listarDisp();
+  }
+
+  // ---------- instalar y compartir ----------
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+  async function instalar() {
+    if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; return; }
+    if (/iPhone|iPad/.test(navigator.userAgent)) return toast('En iPhone: pulsa Compartir ⬆️ y luego «Añadir a pantalla de inicio»');
+    if (matchMedia('(display-mode: standalone)').matches) return toast('Ya está instalada 👍');
+    toast('Abre el menú ⋮ del navegador y pulsa «Instalar app»');
+  }
+  async function compartir() {
+    const url = 'https://puntofibra.github.io/lucasdrive/', text = 'LUCAS DRIVE — mi mando neón para el coche 🚗⚡';
+    if (navigator.share) { try { await navigator.share({ title: 'LUCAS DRIVE', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
+  }
+
+  // ---------- eventos ----------
+  document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => exec(b.dataset.cmd, b)));
+  document.querySelectorAll('#seg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mode);
+    b.addEventListener('click', () => { mode = b.dataset.mode; LS.set('mode', mode); document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); });
+  });
+  $('btnAjustes').onclick = openSheet; $('btnCerrarAjustes').onclick = closeSheet;
+  $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') closeSheet(); });
+  $('btnGuardarVin').onclick = () => {
+    const v = $('inVin').value.trim().toUpperCase();
+    if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return toast('El VIN tiene 17 caracteres (sin I, O ni Q)');
+    LS.set('vin', v); Object.keys(sessions).forEach(k => sessions[k] = null); toast('VIN guardado ✔');
+  };
+  $('btnEmparejarBle').onclick = pairBle;
+  $('btnConfigurar').onclick = configurar;
+  $('btnLoginTesla').onclick = loginTesla;
+  $('btnVerPem').onclick = verPem;
+  $('btnRegistrarDominio').onclick = registrarDominio;
+  $('btnCambiarLlave').onclick = cambiarLlave;
+  $('btnNuevoDisp').onclick = nuevoDisp;
+  $('btnHistorial').onclick = verHistorial;
+  $('btnEscanear').onclick = escanear;
+  $('btnUnirCodigo').onclick = () => unirse($('inCodigo').value);
+  ['btnInstalar', 'btnInstalarMain'].forEach(id => $(id).onclick = instalar);
+  ['btnCompartir', 'btnCompartirMain'].forEach(id => $(id).onclick = compartir);
+  if (/iPhone|iPad/.test(navigator.userAgent)) $('iosHint').textContent = 'En iPhone se instala desde Safari: Compartir ⬆️ → «Añadir a pantalla de inicio». El Bluetooth no funciona en iPhone; usa internet.';
+
+  // ---------- arranque ----------
+  (async () => {
+    try {
+      const j = await (await fetch('js/protos.json')).json();
+      TC.init(j); ready = true;
+    } catch (e) { lucas('bad', 'No pude cargar el protocolo'); return; }
+    refreshLink();
+    subirPendientes();
+    await oauthReturn();
+    if (!LS.get('vin')) lucas('idle', '¡Hola, jefe! Empieza en Ajustes ⚙️');
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  })();
+})();
