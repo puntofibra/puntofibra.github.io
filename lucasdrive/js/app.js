@@ -765,6 +765,25 @@
     LS.set('vin', v); Object.keys(sessions).forEach(k => sessions[k] = null); toast('VIN guardado ✔');
   };
   $('btnEmparejarBle').onclick = pairBle;
+  // ── Actualización automática ──
+  const APP_V = 32;
+  async function buscarActualizacion(manual) {
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      const j = await r.json();
+      if (j.v > APP_V && sessionStorage.getItem('ld.upd') !== String(j.v)) {
+        sessionStorage.setItem('ld.upd', String(j.v));
+        toast('⬆️ Actualizando a la versión ' + j.v + '…');
+        try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+        try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(x => x.update())); } catch (e) {}
+        setTimeout(() => location.replace(REDIRECT + '?v=' + j.v + '#'), 800);
+      } else if (manual) toast('✔ Ya tienes la última versión (v' + APP_V + ')');
+    } catch (e) { if (manual) toast('No he podido comprobarlo, ¿hay internet?'); }
+  }
+  buscarActualizacion(false);
+  setInterval(() => buscarActualizacion(false), 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarActualizacion(false); });
+  $('btnActualizar').onclick = () => buscarActualizacion(true);
   const pintarVoz = () => { $('btnVoz').textContent = LS.get('voz', true) === false ? '🔇 Voz de Lucas: apagada' : '🔊 Voz de Lucas: encendida'; };
   pintarVoz();
   $('btnVoz').onclick = () => { LS.set('voz', LS.get('voz', true) === false); pintarVoz(); if (LS.get('voz', true)) hablar('¡Hola, jefe! Ya puedo hablar.'); else try { speechSynthesis.cancel(); } catch (e) {} };
