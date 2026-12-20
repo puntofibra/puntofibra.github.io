@@ -261,7 +261,9 @@
       lucas('bad', e.message || 'Algo ha fallado');
     } finally { busy = false; btn && btn.classList.remove('busy'); refreshLink(); }
   }
+  const invitado = () => !!LS.get('devToken') && !LS.get('admin');
   function pickOrder() {
+    if (invitado()) return NET.usable() ? ['net'] : [];
     const bleOk = BLE.supported() && !!LS.get('bleKey'), netOk = NET.usable();
     if (mode === 'ble') return ['ble'];
     if (mode === 'net') return ['net'];
@@ -482,7 +484,7 @@
         LS.set('netKey', jwk); keys.net = null;
       }
       const j = await api('alta', { code: p.code, nombre: pedirNombre() });
-      LS.set('devToken', j.token); LS.set('admin', false);
+      LS.set('devToken', j.token); LS.set('admin', false); LS.del('bleKey'); LS.del('blePaired'); aplicarRol();
       lucas('ok', '¡Este móvil ya es un mando! 🎮'); refreshSettings(); refreshLink();
     } catch (e) { toast(e.message); }
   }
@@ -518,7 +520,13 @@
   // ---------- ajustes ----------
   function openSheet() { $('sheet').classList.add('open'); refreshSettings(); }
   function closeSheet() { $('sheet').classList.remove('open'); pararCam(); }
+  function aplicarRol() {
+    const inv = invitado();
+    const secBle = $('btnEmparejarBle').closest('.sec'); if (secBle) secBle.classList.toggle('hidden', inv);
+    $('seg').classList.toggle('hidden', inv);
+  }
   async function refreshSettings() {
+    aplicarRol();
     $('inVin').value = LS.get('vin', '');
     const bleOk = LS.get('blePaired');
     $('stBle').textContent = !BLE.supported() ? 'Este navegador no tiene Bluetooth web' : bleOk ? '✔ Este móvil está emparejado' : 'Sin emparejar';
@@ -591,6 +599,7 @@
       const j = await (await fetch('js/protos.json')).json();
       TC.init(j); ready = true;
     } catch (e) { lucas('bad', 'No pude cargar el protocolo'); return; }
+    aplicarRol();
     refreshLink();
     subirPendientes();
     await oauthReturn();
