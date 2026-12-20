@@ -522,6 +522,30 @@
     $('estadoHora').textContent = (dormido ? '😴 Dormido · ' : '') + (u.t ? hace(u.t) : '');
     $('lockBadge').classList.toggle('open', !u.cerrado);
     $('car').classList.toggle('trunk', !!u.maletero);
+    actualizarConduccion(u);
+  }
+  // ── Modo en marcha: velocidad en tiempo real + animación ──
+  let pollMarcha = null, veloMostrada = 0, veloAnim = 0;
+  function actualizarConduccion(u) {
+    const enMarcha = !dormido && u && (['D', 'R', 'N'].includes(u.marcha) || (u.velocidad || 0) > 0) && (Date.now() - (u.t || 0) < 60000);
+    const car = $('car'), velo = $('velo');
+    car.classList.toggle('moviendo', !!enMarcha);
+    car.classList.toggle('atras', !!enMarcha && u.marcha === 'R');
+    velo.classList.toggle('hidden', !enMarcha);
+    if (!enMarcha) { if (pollMarcha) { clearInterval(pollMarcha); pollMarcha = null; } return; }
+    const v = Math.max(0, u.velocidad || 0);
+    $('veloMarcha').textContent = u.marcha || 'D';
+    // ruedas y viento más rápidos cuanto más corre
+    const giro = v < 1 ? 3 : Math.max(0.07, 2.2 / Math.sqrt(v));
+    car.style.setProperty('--giro', giro.toFixed(3) + 's');
+    car.style.setProperty('--viento', (v < 1 ? 3 : Math.max(0.25, 5 / Math.sqrt(v + 4))).toFixed(3) + 's');
+    car.style.setProperty('--vfuerza', (v < 1 ? 0.15 : Math.min(1, 0.35 + v / 140)).toFixed(2));
+    // número que sube o baja suave
+    cancelAnimationFrame(veloAnim);
+    const ini = veloMostrada, t0 = performance.now();
+    const paso = (t) => { const k = Math.min(1, (t - t0) / 900); veloMostrada = Math.round(ini + (v - ini) * (1 - Math.pow(1 - k, 3))); $('veloNum').textContent = veloMostrada; if (k < 1) veloAnim = requestAnimationFrame(paso); };
+    veloAnim = requestAnimationFrame(paso);
+    if (!pollMarcha) pollMarcha = setInterval(() => { if (!document.hidden && NET.usable()) leerEstado(false); }, 10000);
   }
   async function leerEstado(despertar) {
     if (false && BLE.connected()) {
@@ -841,7 +865,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 43;
+  const APP_V = 44;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

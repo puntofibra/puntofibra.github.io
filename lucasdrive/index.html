@@ -10,10 +10,10 @@
 <meta property="og:description" content="Mi mando neón para el coche, con Lucas.">
 <meta property="og:image" content="https://puntofibra.github.io/lucasdrive/img/icono-512.png">
 <meta property="og:url" content="https://puntofibra.github.io/lucasdrive/">
-<link rel="manifest" href="manifest.webmanifest?v=43">
-<link rel="icon" href="img/icono-192.png?v=43">
-<link rel="apple-touch-icon" href="img/icono-180.png?v=43">
-<link rel="stylesheet" href="css/app.css?v=43">
+<link rel="manifest" href="manifest.webmanifest?v=44">
+<link rel="icon" href="img/icono-192.png?v=44">
+<link rel="apple-touch-icon" href="img/icono-180.png?v=44">
+<link rel="stylesheet" href="css/app.css?v=44">
 </head>
 <body>
 <div class="bg"><div class="grid"></div><div class="scan"></div></div>
@@ -31,7 +31,13 @@
         <img class="f1" src="img/coche-1.webp" alt="Coche">
         <img class="f2" src="img/coche-2.webp" alt="">
         <img class="f3" src="img/coche-3.webp" alt="">
+        <div class="drive-fx" aria-hidden="true">
+          <div class="viento"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="carretera"></div>
+          <div class="rueda r1"></div><div class="rueda r2"></div>
+        </div>
       </div>
+      <div class="velo hidden" id="velo"><span class="velo-num" id="veloNum">0</span><span class="velo-u">km/h</span><span class="velo-m" id="veloMarcha">D</span></div>
       <div class="lock-badge" id="lockBadge"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
     </div>
     <div class="lucas-wrap">
@@ -67,7 +73,7 @@
       <button class="key" data-cmd="flash"><img src="img/btn-flash.webp" alt=""><b>Luces</b></button>
     </div>
 
-    <button class="arrancar" id="btnArrancar" data-cmd="drive"><img src="img/btn-arrancar.webp?v=43" alt="ARRANCAR · Conducir sin llave"></button>
+    <button class="arrancar" id="btnArrancar" data-cmd="drive"><img src="img/btn-arrancar.webp?v=44" alt="ARRANCAR · Conducir sin llave"></button>
 
     <div class="row2">
       <button class="mini" data-cmd="climaOn"><img src="img/btn-climaOn.webp" alt="">Clima ON</button>
@@ -157,13 +163,13 @@
       <button class="btn ghost" id="btnVoz">🔊 Voz de Lucas: encendida</button>
       <button class="btn ghost" id="btnActualizar">⬆️ Buscar actualización</button>
       <p class="hint" id="iosHint"></p>
-      <p class="ver">LUCAS DRIVE v43</p>
+      <p class="ver">LUCAS DRIVE v44</p>
     </div>
   </div>
 </div>
 
 <div class="candado hidden" id="candado" role="button" aria-label="Desbloquear">
-  <img src="img/lucas-llave.webp?v=43" alt="">
+  <img src="img/lucas-llave.webp?v=44" alt="">
   <div class="candado-t">🔒 LUCAS DRIVE</div>
   <div class="candado-m" id="candadoMsg">Usa tu huella, cara o PIN del móvil</div>
   <div class="candado-b">Toca para desbloquear</div>
@@ -181,7 +187,7 @@
 
 <script src="js/vendor/protobuf.min.js"></script>
 <script src="js/vendor/qrcode.js"></script>
-<script src="js/tesla-core.js?v=43"></script>
-<script src="js/app.js?v=43"></script>
+<script src="js/tesla-core.js?v=44"></script>
+<script src="js/app.js?v=44"></script>
 </body>
 </html>
