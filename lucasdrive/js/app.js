@@ -387,6 +387,7 @@
   async function configurar() {
     const clientId = $('inClientId').value.trim(), clientSecret = $('inClientSecret').value.trim();
     if (!clientId || !clientSecret) return toast('Rellena los dos campos');
+    if (/^[A-Z]{2}\d{2}[\s\d]{10,}$/i.test(clientId) || /\s/.test(clientId)) return toast('Eso no parece un Client ID de Tesla (¿lo ha rellenado el navegador?)');
     try {
       const j = await api('configurar', { clientId, clientSecret, nombre: pedirNombre() });
       if (j.token) LS.set('devToken', j.token);
