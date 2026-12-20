@@ -9,7 +9,7 @@
     del: (k) => { try { localStorage.removeItem('ld.' + k); } catch (e) {} }
   };
   // URL del backend (Apps Script). Se puede cambiar guardando ld.api.
-  const API_DEFAULT = '';
+  const API_DEFAULT = 'https://script.google.com/macros/s/AKfycbxcG8TRqQkzGaKfd8hlbo1BE4AG_KJdfDELyJDvjUsEwxtywnJhNbCdrrZJLIp8KwS_/exec';
   const API = () => LS.get('api', API_DEFAULT);
   const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
   const SVC = '00000211-b2d1-43f0-9b88-960cebf8b91e', TX = '00000212-b2d1-43f0-9b88-960cebf8b91e', RX = '00000213-b2d1-43f0-9b88-960cebf8b91e';

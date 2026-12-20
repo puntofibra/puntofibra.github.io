@@ -1,4 +1,4 @@
-const CACHE = 'lucasdrive-v1';
+const CACHE = 'lucasdrive-v2';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/tesla-core.js', 'js/protos.json', 'js/vendor/protobuf.min.js', 'js/vendor/qrcode.js',
   'img/lucas-saluda.webp', 'img/lucas-senala.webp', 'img/lucas-celebra.webp', 'img/lucas-vuela.webp', 'img/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
