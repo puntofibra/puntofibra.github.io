@@ -529,7 +529,7 @@
   // Solo se lee la velocidad si alguien está mirando: app visible y tocada en los últimos 2 minutos
   let ultimoToque = Date.now();
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
-    const estabaPausado = Date.now() - ultimoToque >= 120000; ultimoToque = Date.now();
+    const estabaPausado = Date.now() - ultimoToque >= 60000; ultimoToque = Date.now();
     if (estabaPausado && pollMarcha) { $('velo').classList.remove('pausa'); if (NET.usable()) leerEstado(false); }
   }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimoToque = Date.now(); });
@@ -553,10 +553,10 @@
     const paso = (t) => { const k = Math.min(1, (t - t0) / 900); veloMostrada = Math.round(ini + (v - ini) * (1 - Math.pow(1 - k, 3))); $('veloNum').textContent = veloMostrada; if (k < 1) veloAnim = requestAnimationFrame(paso); };
     veloAnim = requestAnimationFrame(paso);
     if (!pollMarcha) pollMarcha = setInterval(() => {
-      const activo = !document.hidden && Date.now() - ultimoToque < 120000;
+      const activo = !document.hidden && Date.now() - ultimoToque < 60000;
       $('velo').classList.toggle('pausa', !activo);
       if (activo && NET.usable()) leerEstado(false);
-    }, 10000);
+    }, 30000);
   }
   async function leerEstado(despertar) {
     if (false && BLE.connected()) {
@@ -876,7 +876,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 45;
+  const APP_V = 46;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
