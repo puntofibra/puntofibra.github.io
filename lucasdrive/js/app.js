@@ -536,9 +536,9 @@
       const j = await api('crearAlta');
       const net = LS.get('netKey');
       const payload = { api: API(), code: j.code, vin: LS.get('vin'), key: net ? await TC.wrapSecret(net, pass) : null };
-      const txt = 'LDJ.' + btoa(JSON.stringify(payload));
+      const txt = REDIRECT + '#unir=' + encodeURIComponent('LDJ.' + btoa(JSON.stringify(payload)));
       const qr = qrcode(0, 'L'); qr.addData(txt); qr.make();
-      $('qrBox').innerHTML = qr.createImgTag(6, 8) + '<p>Escanéalo desde el otro móvil (válido 10 minutos)</p>';
+      $('qrBox').innerHTML = qr.createImgTag(6, 8) + '<p>Que lo escanee con la cámara de su móvil (válido 10 minutos)</p>';
       $('qrBox').classList.remove('hidden');
       try { await navigator.clipboard.writeText(txt); } catch (e) {}
     } catch (e) { toast(e.message); }
@@ -546,6 +546,7 @@
   async function unirse(txt) {
     try {
       txt = (txt || '').trim();
+      const m = txt.match(/#unir=(.+)$/); if (m) txt = decodeURIComponent(m[1]);
       if (!txt.startsWith('LDJ.')) throw new Error('Ese código no es de LUCAS DRIVE');
       const p = JSON.parse(atob(txt.slice(4)));
       if (p.api) LS.set('api', p.api);
@@ -681,6 +682,10 @@
     refreshLink();
     subirPendientes();
     await oauthReturn();
+    if (location.hash.startsWith('#unir=')) {
+      const code = location.hash; history.replaceState(null, '', REDIRECT);
+      if (!LS.get('devToken') || confirm('Este móvil ya está dado de alta. ¿Unirlo de nuevo con este QR?')) { lucas('idle', '¡Bienvenido! Te uno al mando 🎮'); await unirse(code); }
+    }
     if (!LS.get('vin')) lucas('idle', '¡Hola, jefe! Empieza en Ajustes ⚙️');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   })();
