@@ -19,13 +19,13 @@
   ['bleKey', 'blePaired', 'mode'].forEach(k => { try { localStorage.removeItem('ld.' + k); } catch (e) {} });
 
   // ---------- UI: Lucas, bocadillo, log ----------
-  const IMG = { idle: 'img/lucas-ojos-1.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-vuela.webp' };
+  const IMG = { idle: 'img/lucas-ojos-1.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-ojos-1.webp' };
   // Boca de los 3 cañones en cada pose (% del ancho y alto de la imagen). null = la imagen ya trae fuego
   const FIRE = {
     idle: { w: 9, p: [[34.5, 97.7], [48.1, 99.8], [61.8, 97.7]] },
     busy: { w: 7.5, p: [[44.2, 91.1], [55.5, 94.5], [68.5, 92.7]] },
     ok: { w: 8, p: [[34.5, 92.0], [47.9, 94.0], [61.0, 91.9]] },
-    bad: null
+    bad: { w: 9, p: [[34.5, 97.7], [48.1, 99.8], [61.8, 97.7]] }
   };
   // Parpadeo aleatorio en reposo: ojos abiertos (img principal) + medio cerrados + cerrados encima
   let idleTimer = null, idleOn = false;
@@ -566,7 +566,7 @@
     try { await api('registrarDominio'); toast('Dominio registrado en Tesla ✔'); } catch (e) { toast(e.message); }
   }
   async function cambiarLlave() {
-    if (!await confirmar('¿Crear llave nueva?', 'Habrá que publicarla, registrar el dominio, emparejarla otra vez y volver a añadir los demás móviles.', { ok: 'Crear llave', tipo: 'rojo', img: 'img/lucas-vuela.webp' })) return;
+    if (!await confirmar('¿Crear llave nueva?', 'Habrá que publicarla, registrar el dominio, emparejarla otra vez y volver a añadir los demás móviles.', { ok: 'Crear llave', tipo: 'rojo', img: 'img/lucas-ojos-1.webp' })) return;
     LS.del('netKey'); keys.net = null; LS.del('sess2'); LS.del('sess3'); sessions.net2 = sessions.net3 = null;
     await verPem(); toast('Llave nueva creada. Cópiala y pásamela para publicarla');
   }
@@ -592,7 +592,7 @@
           k.onclick = async () => { try { await api('permisoArrancar', { id: d.id, on: !d.arrancar }); toast(d.nombre + (d.arrancar ? ' ya no puede arrancar' : ' ya puede arrancar')); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(k);
           const b = document.createElement('button'); b.textContent = 'Revocar';
-          b.onclick = async () => { if (!await confirmar('¿Revocar ' + d.nombre + '?', 'Este móvil dejará de abrir el coche. Para volver a usarlo necesitará un QR nuevo.', { ok: 'Revocar', tipo: 'rojo', img: 'img/lucas-vuela.webp' })) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
+          b.onclick = async () => { if (!await confirmar('¿Revocar ' + d.nombre + '?', 'Este móvil dejará de abrir el coche. Para volver a usarlo necesitará un QR nuevo.', { ok: 'Revocar', tipo: 'rojo', img: 'img/lucas-ojos-1.webp' })) return; try { await api('revocar', { id: d.id }); toast('Revocado'); listarDisp(); } catch (e) { toast(e.message); } };
           it.appendChild(b);
         }
         box.appendChild(it);
@@ -775,7 +775,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 33;
+  const APP_V = 34;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -810,7 +810,7 @@
   ['btnInstalar', 'btnInstalarMain'].forEach(id => $(id).onclick = instalar);
   ['btnCompartir', 'btnCompartirMain'].forEach(id => $(id).onclick = compartir);
   placeFire('idle'); startIdle();
-  ['img/lucas-llave.webp', 'img/lucas-cargador.webp', 'img/lucas-vuela.webp', 'img/coche-2.webp', 'img/coche-3.webp'].forEach(u => { const i = new Image(); i.src = u; });
+  ['img/lucas-llave.webp', 'img/lucas-cargador.webp', 'img/coche-2.webp', 'img/coche-3.webp'].forEach(u => { const i = new Image(); i.src = u; });
   if (/iPhone|iPad/.test(navigator.userAgent)) $('iosHint').textContent = 'En iPhone se instala desde Safari: Compartir ⬆️ → «Añadir a pantalla de inicio». El Bluetooth no funciona en iPhone; usa internet.';
 
   // ---------- arranque ----------
