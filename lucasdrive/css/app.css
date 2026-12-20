@@ -170,3 +170,9 @@ details{margin-top:10px} summary{color:var(--dim);cursor:pointer}
 .candado-t{font-family:Orbitron;color:var(--g);letter-spacing:.12em;font-size:22px;text-shadow:0 0 12px var(--g)}
 .candado-m{font-size:17px;opacity:.9}
 .candado-b{margin-top:6px;padding:12px 22px;border:1px solid var(--g);border-radius:14px;font-family:Orbitron;font-size:14px;color:var(--g);box-shadow:0 0 14px rgba(0,255,170,.35)}
+
+.arrancar:has(img){padding:0;border:none;background:none;box-shadow:none;border-radius:999px}
+.arrancar img{width:100%;max-width:520px;height:auto;display:block;margin:0 auto;transition:transform .12s,filter .2s}
+.arrancar:active img{transform:scale(.97)}
+.arrancar.ok img{filter:drop-shadow(0 0 14px rgba(29,255,160,.8))}
+.arrancar.bad img{filter:drop-shadow(0 0 14px rgba(255,61,110,.9))}
