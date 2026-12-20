@@ -598,6 +598,8 @@
     $('btnArrancar').classList.toggle('hidden', inv && !LS.get('puedeArrancar'));
     const secBle = $('btnEmparejarBle').closest('.sec'); if (secBle) secBle.classList.toggle('hidden', inv);
     $('seg').classList.toggle('hidden', inv);
+    const secVin = $('inVin').closest('.sec'); if (secVin) secVin.classList.toggle('hidden', inv);
+    const secUnir = $('btnEscanear').closest('.sec'); if (secUnir) secUnir.classList.toggle('hidden', !!LS.get('devToken'));
   }
   async function refreshSettings() {
     aplicarRol();
