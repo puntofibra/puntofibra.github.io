@@ -263,8 +263,8 @@
   }
 
   // ---------- orquestación ----------
-  const LABEL = { drive: 'Preparando para conducir', unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima', cargaOn: 'Activando carga', cargaOff: 'Parando carga' };
-  const DONE = { drive: '¡Coche listo! Pisa el freno y a rodar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado', cargaOn: '¡Cargando! ⚡', cargaOff: 'Carga parada 🔌' };
+  const LABEL = { drive: 'Preparando para conducir', unlock: 'Abriendo', lock: 'Cerrando', trunk: 'Abriendo maletero', frunk: 'Abriendo frunk', honk: 'Pitando', flash: 'Encendiendo luces', climaOn: 'Encendiendo clima', climaOff: 'Apagando clima', cargaOn: 'Activando carga', cargaOff: 'Parando carga', soltarCable: 'Soltando cable' };
+  const DONE = { drive: '¡Coche listo! Pisa el freno y a rodar 🚗💨', unlock: '¡Abierto! 🔓', lock: '¡Cerrado y seguro! 🔒', trunk: '¡Maletero abierto!', frunk: '¡Frunk abierto!', honk: '¡Pi-piii! 📯', flash: '¡Luces! ✨', climaOn: 'Clima en marcha ❄️🔥', climaOff: 'Clima apagado', cargaOn: '¡Cargando! ⚡', cargaOff: 'Carga parada 🔌', soltarCable: '¡Cable suelto! Ya puedes quitarlo 🔓' };
   let busy = false;
 
   async function exec(cmdName, btn) {
@@ -376,7 +376,7 @@
     try { await api('anotar', { items: q }); LS.set('pend', LS.get('pend', []).slice(q.length)); } catch (e) {} finally { subiendo = false; }
   }
   window.addEventListener('online', subirPendientes);
-  const NOMBRE_CMD = { drive: 'Arrancar', unlock: 'Abrir', lock: 'Cerrar', trunk: 'Maletero', frunk: 'Frunk', honk: 'Pitar', flash: 'Luces', climaOn: 'Clima ON', climaOff: 'Clima OFF', cargaOn: 'Carga ON', cargaOff: 'Carga OFF' };
+  const NOMBRE_CMD = { drive: 'Arrancar', unlock: 'Abrir', lock: 'Cerrar', trunk: 'Maletero', frunk: 'Frunk', honk: 'Pitar', flash: 'Luces', climaOn: 'Clima ON', climaOff: 'Clima OFF', cargaOn: 'Carga ON', cargaOff: 'Carga OFF', soltarCable: 'Soltar cable' };
   async function verHistorial() {
     const box = $('listaHist'); box.innerHTML = '<p class="hint">Cargando…</p>';
     try {

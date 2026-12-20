@@ -234,7 +234,8 @@
     climaOn: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { hvacAutoAction: { powerOn: true } } }) },
     climaOff: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { hvacAutoAction: { powerOn: false } } }) },
     cargaOn: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { chargingStartStopAction: { start: {} } } }) },
-    cargaOff: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { chargingStartStopAction: { stop: {} } } }) }
+    cargaOff: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { chargingStartStopAction: { stop: {} } } }) },
+    soltarCable: { domain: DOMAIN.INFOTAINMENT, payload: () => encode(T.ACT, { vehicleAction: { chargePortDoorOpen: {} } }) }
   };
 
   // Mensaje para pedir que el coche añada esta llave (se confirma con la tarjeta). Va sin RoutableMessage, solo por Bluetooth.
