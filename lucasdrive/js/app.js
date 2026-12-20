@@ -46,17 +46,19 @@
   }
   function startIdle() { $('lucasImg').src = IMG.idle; eyes(1); $('lucas').classList.add('idle'); if (idleOn) return; idleOn = true; clearTimeout(idleTimer); nextBlink(); }
   function stopIdle() { idleOn = false; clearTimeout(idleTimer); eyes(1); $('lucas').classList.remove('idle'); }
-  // Boca de Lucas en cada pose (% de la imagen): centro x,y, ancho y alto
+  // Boca de Lucas en cada pose: máscara con la forma exacta de la boca + caja (x, y, ancho, alto en %)
   const BOCA = {
-    idle: { x: 27.7, y: 36.4, w: 9, h: 11 },
-    busy: { x: 41.4, y: 33.6, w: 8, h: 9 },
-    ok: { x: 30, y: 35, w: 9.5, h: 10.5 },
-    bad: { x: 31.7, y: 39.8, w: 6, h: 6.5 }
+    idle: [23.66, 31.33, 9.6, 10.0], busy: [38.28, 29.69, 5.94, 9.06],
+    ok: [25.16, 29.38, 9.69, 10.78], bad: [29.69, 37.28, 4.05, 5.66]
   };
   let moodActual = 'idle';
   function placeBoca(mood) {
-    const b = $('boca'), p = BOCA[mood] || BOCA.idle;
-    b.style.left = p.x + '%'; b.style.top = p.y + '%'; b.style.width = p.w + '%'; b.style.height = p.h + '%';
+    const m = BOCA[mood] ? mood : 'idle', p = BOCA[m];
+    ['bocaLuz', 'bocaHalo'].forEach(id => {
+      const el = $(id), url = 'url(img/boca-' + m + (id === 'bocaHalo' ? '-glow' : '') + '.png)';
+      el.style.webkitMaskImage = url; el.style.maskImage = url;
+    });
+    const b = $('boca'); b.style.left = p[0] + '%'; b.style.top = p[1] + '%'; b.style.width = p[2] + '%'; b.style.height = p[3] + '%';
   }
   // Analizador de la voz para mover la boca
   let actx = null, analizador = null, bocaRAF = 0;
@@ -66,8 +68,8 @@
       if (actx.state === 'suspended') actx.resume();
       actx.createMediaElementSource(audio).connect(analizador);
     } catch (e) { return; }
-    const b = $('boca'), barras = [...b.children], datos = new Uint8Array(analizador.frequencyBinCount);
-    const bandas = [[2, 6], [6, 12], [12, 22], [22, 40]];
+    const b = $('boca'), capa = $('bocaCapa'), barras = [...b.children], datos = new Uint8Array(analizador.frequencyBinCount);
+    const bandas = [[2, 5], [5, 9], [9, 15], [15, 26], [26, 45]];
     cancelAnimationFrame(bocaRAF);
     const paso = () => {
       analizador.getByteFrequencyData(datos);
@@ -76,11 +78,11 @@
         let s = 0; for (let i = i0; i < i1; i++) s += datos[i]; const v = s / (i1 - i0) / 255;
         total += v; barras[k].style.transform = 'scaleY(' + (0.15 + Math.min(1, v * 1.6) * 0.85).toFixed(3) + ')';
       });
-      b.style.setProperty('--brillo', Math.min(1, total / 2.2).toFixed(3));
+      capa.style.setProperty('--brillo', Math.min(1, total / 2.2).toFixed(3));
       if (!audio.paused && !audio.ended) bocaRAF = requestAnimationFrame(paso);
-      else { b.classList.remove('on'); $('lucas').classList.remove('habla'); }
+      else { capa.classList.remove('on'); $('lucas').classList.remove('habla'); }
     };
-    audio.addEventListener('play', () => { b.classList.add('on'); $('lucas').classList.add('habla'); paso(); }, { once: true });
+    audio.addEventListener('play', () => { capa.classList.add('on'); $('lucas').classList.add('habla'); paso(); }, { once: true });
   }
   document.addEventListener('pointerdown', () => { try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} });
 
@@ -833,7 +835,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 40;
+  const APP_V = 41;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
