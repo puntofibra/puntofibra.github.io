@@ -15,7 +15,8 @@
   const SVC = '00000211-b2d1-43f0-9b88-960cebf8b91e', TX = '00000212-b2d1-43f0-9b88-960cebf8b91e', RX = '00000213-b2d1-43f0-9b88-960cebf8b91e';
   const D = TC.DOMAIN;
 
-  let ready = false, mode = LS.get('mode', 'auto');
+  let ready = false, mode = 'net';
+  ['bleKey', 'blePaired', 'mode'].forEach(k => { try { localStorage.removeItem('ld.' + k); } catch (e) {} });
 
   // ---------- UI: Lucas, bocadillo, log ----------
   const IMG = { idle: 'img/lucas-ojos-1.webp', busy: 'img/lucas-llave.webp', ok: 'img/lucas-cargador.webp', bad: 'img/lucas-vuela.webp' };
@@ -298,7 +299,7 @@
   }
   const invitado = () => !!LS.get('devToken') && !LS.get('admin');
   function pickOrder() {
-    if (invitado()) return NET.usable() ? ['net'] : [];
+    return NET.usable() ? ['net'] : []; // solo internet
     const bleOk = BLE.supported() && !!LS.get('bleKey'), netOk = NET.usable();
     if (mode === 'ble') return ['ble'];
     if (mode === 'net') return ['net'];
@@ -422,7 +423,7 @@
     $('car').classList.toggle('trunk', !!u.maletero);
   }
   async function leerEstado(despertar) {
-    if (BLE.connected()) {
+    if (false && BLE.connected()) {
       try { const rm = await BLE.roundtrip(TC.statusRequest(), async (r) => { const st = TC.parseStatus(r); if (st) return { done: true, value: st }; }, 4000); pintarEstado(rm, rm.dormido); if (!NET.usable()) return; } catch (e) {}
     }
     if (!NET.usable()) return;
@@ -676,8 +677,8 @@
   function aplicarRol() {
     const inv = invitado();
     $('btnArrancar').classList.toggle('hidden', inv && !LS.get('puedeArrancar'));
-    const secBle = $('btnEmparejarBle').closest('.sec'); if (secBle) secBle.classList.toggle('hidden', inv);
-    $('seg').classList.toggle('hidden', inv);
+    const secBle = $('btnEmparejarBle').closest('.sec'); if (secBle) secBle.classList.add('hidden');
+    $('seg').classList.add('hidden');
     const secVin = $('inVin').closest('.sec'); if (secVin) secVin.classList.toggle('hidden', inv);
     const secUnir = $('btnEscanear').closest('.sec'); if (secUnir) secUnir.classList.toggle('hidden', !!LS.get('devToken'));
   }
