@@ -75,7 +75,7 @@
       g.gain.setValueAtTime(.04, t0); g.gain.setValueAtTime(0, t0 + .18);
       o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + .2);
     } catch (e) {}
-    const f = FRASES[normFrase(t)];
+    const f = LS.get('vozGrabada', false) ? FRASES[normFrase(t)] : null;
     if (f) {
       try { speechSynthesis.cancel(); } catch (e) {}
       try { if (audioLucas) audioLucas.pause(); audioLucas = new Audio('voz/' + f + '.mp3'); audioLucas.volume = 1; audioLucas.play().catch(() => {}); } catch (e) {}
@@ -802,7 +802,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 36;
+  const APP_V = 37;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
