@@ -65,12 +65,19 @@
     if (LS.get('voz', true) === false || !('speechSynthesis' in window) || !t) return;
     const limpio = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/…/g, '...').trim();
     if (!limpio) return;
+    try { // pitido robótico antes de hablar
+      const ac = hablar.ac || (hablar.ac = new (window.AudioContext || window.webkitAudioContext)());
+      const t0 = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(880, t0); o.frequency.setValueAtTime(1320, t0 + .06); o.frequency.setValueAtTime(660, t0 + .12);
+      g.gain.setValueAtTime(.04, t0); g.gain.setValueAtTime(0, t0 + .18);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + .2);
+    } catch (e) {}
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(limpio);
+      const u = new SpeechSynthesisUtterance(limpio.replace(/([,.!?¿¡])\s*/g, '$1 ').replace(/\s+/g, ' '));
       u.lang = 'es-ES'; if (vozES) u.voice = vozES;
-      u.pitch = 1.5; u.rate = 1.05;
-      speechSynthesis.speak(u);
+      u.pitch = 0.3; u.rate = 0.92;
+      setTimeout(() => speechSynthesis.speak(u), 220);
     } catch (e) {}
   }
 
