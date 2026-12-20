@@ -522,41 +522,6 @@
     $('estadoHora').textContent = (dormido ? '😴 Dormido · ' : '') + (u.t ? hace(u.t) : '');
     $('lockBadge').classList.toggle('open', !u.cerrado);
     $('car').classList.toggle('trunk', !!u.maletero);
-    actualizarConduccion(u);
-  }
-  // ── Modo en marcha: velocidad en tiempo real + animación ──
-  let pollMarcha = null, veloMostrada = 0, veloAnim = 0;
-  // Solo se lee la velocidad si alguien está mirando: app visible y tocada en los últimos 2 minutos
-  let ultimoToque = Date.now();
-  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => {
-    const estabaPausado = Date.now() - ultimoToque >= 60000; ultimoToque = Date.now();
-    if (estabaPausado && pollMarcha) { $('velo').classList.remove('pausa'); if (NET.usable()) leerEstado(false); }
-  }));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) ultimoToque = Date.now(); });
-  function actualizarConduccion(u) {
-    const enMarcha = !dormido && u && (['D', 'R', 'N'].includes(u.marcha) || (u.velocidad || 0) > 0) && (Date.now() - (u.t || 0) < 60000);
-    const car = $('car'), velo = $('velo');
-    car.classList.toggle('moviendo', !!enMarcha);
-    car.classList.toggle('atras', !!enMarcha && u.marcha === 'R');
-    velo.classList.toggle('hidden', !enMarcha);
-    if (!enMarcha) { if (pollMarcha) { clearInterval(pollMarcha); pollMarcha = null; } return; }
-    const v = Math.max(0, u.velocidad || 0);
-    $('veloMarcha').textContent = u.marcha || 'D';
-    // ruedas y viento más rápidos cuanto más corre
-    const giro = v < 1 ? 3 : Math.max(0.07, 2.2 / Math.sqrt(v));
-    car.style.setProperty('--giro', giro.toFixed(3) + 's');
-    car.style.setProperty('--viento', (v < 1 ? 3 : Math.max(0.25, 5 / Math.sqrt(v + 4))).toFixed(3) + 's');
-    car.style.setProperty('--vfuerza', (v < 1 ? 0.15 : Math.min(1, 0.35 + v / 140)).toFixed(2));
-    // número que sube o baja suave
-    cancelAnimationFrame(veloAnim);
-    const ini = veloMostrada, t0 = performance.now();
-    const paso = (t) => { const k = Math.min(1, (t - t0) / 900); veloMostrada = Math.round(ini + (v - ini) * (1 - Math.pow(1 - k, 3))); $('veloNum').textContent = veloMostrada; if (k < 1) veloAnim = requestAnimationFrame(paso); };
-    veloAnim = requestAnimationFrame(paso);
-    if (!pollMarcha) pollMarcha = setInterval(() => {
-      const activo = !document.hidden && Date.now() - ultimoToque < 60000;
-      $('velo').classList.toggle('pausa', !activo);
-      if (activo && NET.usable()) leerEstado(false);
-    }, 30000);
   }
   async function leerEstado(despertar) {
     if (false && BLE.connected()) {
@@ -638,7 +603,7 @@
     const st = U.hex(U.rnd(12)); sessionStorage.setItem('ld.oauth', st);
     api('clientId').then(j => {
       const q = new URLSearchParams({ response_type: 'code', client_id: j.clientId, redirect_uri: REDIRECT, state: st, locale: 'es-ES', prompt_missing_scopes: 'true',
-        scope: 'openid offline_access vehicle_device_data vehicle_location vehicle_cmds vehicle_charging_cmds' });
+        scope: 'openid offline_access vehicle_device_data vehicle_cmds vehicle_charging_cmds' });
       location.href = 'https://auth.tesla.com/oauth2/v3/authorize?' + q;
     }).catch(e => toast(e.message));
   }
@@ -876,7 +841,7 @@
   };
   $('btnEmparejarBle').onclick = pairBle;
   // ── Actualización automática ──
-  const APP_V = 47;
+  const APP_V = 48;
   async function buscarActualizacion(manual) {
     try {
       const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
