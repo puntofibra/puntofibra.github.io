@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CUENTACAM</title>
+<meta name="description" content="Apunta con la cámara y cuenta solo: objetos, personas que entran y salen, o piezas iguales.">
+<meta property="og:title" content="CUENTACAM">
+<meta property="og:description" content="Apunta con la cámara y cuenta solo.">
+<meta property="og:image" content="https://puntofibra.github.io/cuentacam/og.png">
+<meta property="og:url" content="https://puntofibra.github.io/cuentacam/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e4210f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body data-modo="objetos">
+
+<main id="inicio">
+  <div class="cartel">
+    <p class="gigante" aria-hidden="true"><span id="giro">1</span></p>
+    <h1>CUENTACAM</h1>
+  </div>
+  <div class="entrada">
+    <p class="lema">Apunta con la cámara y cuenta solo.</p>
+    <div class="elige" role="radiogroup" aria-label="Qué quieres contar">
+      <button role="radio" data-ir="objetos"><b>Objetos</b><span>Botellas, vasos, sillas, coches, personas…</span></button>
+      <button role="radio" data-ir="puerta"><b>Puerta</b><span>Quién entra, quién sale y cuántos hay dentro</span></button>
+      <button role="radio" data-ir="piezas"><b>Piezas</b><span>Tornillos, monedas o tapones sobre un fondo liso</span></button>
+    </div>
+    <button class="fuerte" id="abrir">Abrir cámara</button>
+    <div class="fila">
+      <button id="foto1">Usar una foto</button>
+      <button id="lista1">Mis recuentos</button>
+    </div>
+    <div class="fila fina">
+      <button id="instalar">Instalar app</button>
+      <button id="compartir">Compartir</button>
+    </div>
+    <p class="nota">Las imágenes no salen de tu dispositivo.</p>
+  </div>
+</main>
+
+<main id="trabajo" hidden>
+  <section id="escena">
+    <video id="video" playsinline muted></video>
+    <canvas id="quieta" hidden></canvas>
+    <canvas id="marcas"></canvas>
+    <p id="aviso" role="status" hidden></p>
+    <div class="esquina">
+      <button id="volver" aria-label="Volver al inicio">Salir</button>
+      <span></span>
+      <button id="girar">Girar cámara</button>
+    </div>
+  </section>
+  <section id="panel">
+    <nav class="modos" aria-label="Modo">
+      <button data-modo="objetos">Objetos</button><button data-modo="puerta">Puerta</button><button data-modo="piezas">Piezas</button>
+    </nav>
+    <div class="marcador">
+      <output id="numero">0</output>
+      <div class="lado"><p id="que">objetos</p><p id="detalle"></p></div>
+    </div>
+    <div id="chips" class="solo-objetos" aria-label="Qué contar"></div>
+    <label class="solo-puerta campo">Avisar al llegar a <input id="aforo" type="number" inputmode="numeric" min="0" placeholder="sin límite"></label>
+    <div class="solo-puerta fila">
+      <button id="invertir">Cambiar sentido</button>
+      <button id="cero">Poner a cero</button>
+    </div>
+    <label class="desliza no-puerta"><span>Sensibilidad</span><input id="sens" type="range" min="0" max="100" value="50"></label>
+    <div class="fila no-puerta">
+      <button id="foto2">Foto</button>
+      <button id="una" class="solo-piezas" aria-pressed="false">Marcar una pieza</button>
+    </div>
+    <div class="fila acciones">
+      <button class="fuerte no-puerta" id="congelar">Congelar</button>
+      <button id="guardar">Guardar</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="dGuardar"><form method="dialog">
+  <h2>Guardar recuento</h2>
+  <p class="previa" id="previa"></p>
+  <label>Nombre<input id="nombre" maxlength="60" placeholder="Estantería 3" autocomplete="off"></label>
+  <div class="fila"><button value="no" type="button" data-cierra>Cancelar</button><button class="fuerte" value="si">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dLista">
+  <h2>Mis recuentos</h2>
+  <ul id="lista"></ul>
+  <div class="fila"><button data-cierra>Cerrar</button><button id="csv">Descargar para Excel</button></div>
+</dialog>
+
+<dialog id="dInstalar">
+  <h2>Instalar la app</h2>
+  <p id="comoInstalar"></p>
+  <button data-cierra>Cerrar</button>
+</dialog>
+
+<input type="file" id="archivo" accept="image/*" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
