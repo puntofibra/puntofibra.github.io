@@ -1,7 +1,7 @@
 import { contarPiezas, sinRepetidos, Puerta, estable } from './motor.js';
 
-const VERSION = '2';
-const MODELO = 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+const VERSION = '3';
+const MODELO = new URL('./ia/v10/modelo.tflite', import.meta.url).href;
 const $ = id => document.getElementById(id);
 const lee = (k, d) => { try { return JSON.parse(localStorage.getItem('cuentacam.' + k)) ?? d; } catch { return d; } };
 const anota = (k, v) => { try { localStorage.setItem('cuentacam.' + k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -22,25 +22,28 @@ const trabajo = document.createElement('canvas'), tg = trabajo.getContext('2d', 
 
 /* ---------- IA ---------- */
 let detector = null, cargando = null, reloj = 0;
+const sinGrafica = () => { const c = document.createElement('canvas'), x = c.getContext('webgl2'); x?.getExtension('WEBGL_lose_context')?.loseContext(); return !x; };
+const porque = () => sinGrafica() ? 'Este navegador tiene la aceleración gráfica apagada y la IA la necesita. Actívala en sus ajustes o prueba con Chrome. «Piezas» sí funciona.' : 'No se ha podido cargar la IA. Mira la conexión y vuelve a intentarlo.';
 function cargaIA() {
   return cargando ||= (async () => {
-    const { ObjectDetector, FilesetResolver } = await import('./ia/vision_bundle.mjs');
-    const base = await FilesetResolver.forVisionTasks(new URL('./ia/wasm', import.meta.url).href);
+    const { ObjectDetector, FilesetResolver } = await import('./ia/v10/vision_bundle.mjs');
+    const base = await FilesetResolver.forVisionTasks(new URL('./ia/v10/wasm', import.meta.url).href);
     const crea = delegate => ObjectDetector.createFromOptions(base, { baseOptions: { modelAssetPath: MODELO, delegate }, runningMode: 'VIDEO', scoreThreshold: 0.15, maxResults: 100 });
-    // Arranque de prueba: hay gráficas que cargan la IA pero fallan al usarla
-    const calienta = document.createElement('canvas'); calienta.width = calienta.height = 320; calienta.getContext('2d').fillRect(0, 0, 320, 320);
-    const fallos = [];
-    for (const con of ['GPU', 'CPU']) {
-      let d;
-      try { d = await crea(con); d.detectForVideo(calienta, reloj = Math.max(reloj + 1, performance.now())); detector = d; return; }
-      catch (e) { fallos.push(con + ': ' + String(e?.message || e).split('\n')[0].slice(0, 160)); try { d?.close(); } catch {} }
-    }
-    throw new Error(fallos.join(' | '));
+    // Empieza por el procesador, que funciona en todos. Solo si va lento prueba la gráfica, y se queda la más rápida.
+    const tela = document.createElement('canvas'); tela.width = tela.height = 320; tela.getContext('2d').fillRect(0, 0, 320, 320);
+    const prueba = async con => {
+      const d = await crea(con); let ms;
+      for (let i = 0; i < 3; i++) { const t = performance.now(); reloj = Math.max(reloj + 1, t); d.detectForVideo(tela, reloj); ms = performance.now() - t; }
+      return { d, ms };
+    };
+    const cpu = await prueba('CPU');
+    detector = cpu.d;
+    if (cpu.ms > 200) try { const gpu = await prueba('GPU'); if (gpu.ms < cpu.ms * 0.7) detector = gpu.d; } catch (e) { console.warn('Sin gráfica:', e); }
   })().catch(e => { cargando = null; throw e; });
 }
 function detecta(lienzo) {
   reloj = Math.max(reloj + 1, performance.now());
-  return detector.detectForVideo(lienzo, reloj).detections.map(d => ({
+  return detector.detectForVideo(lienzo, reloj).detections.filter(d => N[d.categories[0].categoryName]).map(d => ({
     clase: d.categories[0].categoryName, p: d.categories[0].score,
     caja: [d.boundingBox.originX / lienzo.width, d.boundingBox.originY / lienzo.height, d.boundingBox.width / lienzo.width, d.boundingBox.height / lienzo.height],
   }));
@@ -125,7 +128,7 @@ async function analizaQuieta() {
   if (E.modo === 'piezas') { captura(900); E.piezas = contarPiezas(tg.getImageData(0, 0, trabajo.width, trabajo.height), { sens: E.sens.piezas / 100, unidad: E.unidad }); return pantalla(); }
   avisa(detector ? 'Contando con detalle…' : 'Preparando la IA. La primera vez tarda un poco…');
   try { await cargaIA(); if (n !== quietaN) return; const r = await detectaFino(E.foto); if (n !== quietaN) return; E.cajas = r; avisa(''); }
-  catch (e) { console.error(e); if (n === quietaN) avisa('No se ha podido cargar la IA. Mira la conexión y vuelve a intentarlo. (' + e.message + ')'); }
+  catch (e) { console.error(e); if (n === quietaN) avisa(porque()); }
   pantalla();
 }
 
@@ -147,7 +150,7 @@ async function bucle() {
             pantalla();
           }
         }
-      } catch (e) { console.error(e); falloIA = performance.now() + 5000; avisa('No se ha podido cargar la IA. Mira la conexión; lo vuelvo a intentar. (' + e.message + ')'); }
+      } catch (e) { console.error(e); falloIA = performance.now() + 5000; avisa(porque()); }
     }
     const usado = performance.now() - t;
     await new Promise(f => setTimeout(f, Math.max(15, (E.modo === 'piezas' ? 160 : 66) - usado)));

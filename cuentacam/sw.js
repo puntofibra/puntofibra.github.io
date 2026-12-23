@@ -1,5 +1,5 @@
 // La IA (pesada, no cambia) se guarda; lo demás se pide siempre a la red y la copia es para cuando no hay conexión.
-const APP = 'cuentacam-app', IA = 'cuentacam-ia-1';
+const APP = 'cuentacam-app', IA = 'cuentacam-ia-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('cuentacam-') && k !== APP && k !== IA) await caches.delete(k);
