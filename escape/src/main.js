@@ -11,7 +11,7 @@ const TEST=new URLSearchParams(location.search).has('test');
 const guarda={lee(k,d){try{const v=localStorage.getItem('mansion_'+k);return v===null?d:JSON.parse(v)}catch{return d}},pon(k,v){try{localStorage.setItem('mansion_'+k,JSON.stringify(v))}catch{}}};
 
 /* ================= Escena ================= */
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,stencil:true,preserveDrawingBuffer:TEST});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,stencil:true,preserveDrawingBuffer:TEST})}catch(e){$('jugar').disabled=true;$('jugar').style.opacity=.4;$('avisoIni').hidden=false;$('avisoIni').textContent='Este navegador tiene desactivados los gráficos 3D. Ábrelo con Chrome en un móvil Android.';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(62,1,.02,40);
 {const p=new THREE.PMREMGenerator(renderer);scene.environment=p.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.4}
