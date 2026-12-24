@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>La mansión en tu casa: escape room en realidad aumentada</title>
+<meta name="description" content="Una mansión encantada se cuela en tu salón. Encuentra los sellos y abre el portal antes de que se acabe el tiempo.">
+<meta property="og:title" content="La mansión en tu casa">
+<meta property="og:description" content="Un escape room encantado que aparece entre tus propios muebles. ¿Conseguirás salir de tu casa?">
+<meta property="og:image" content="https://puntofibra.github.io/escape/img/compartir.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://puntofibra.github.io/escape/"><meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c1614">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="img/icono-192.png"><link rel="apple-touch-icon" href="img/icono-192.png">
+<link rel="preload" href="fonts/titulo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<video id="video" playsinline muted hidden></video>
+<div id="capa">
+  <section id="portada">
+    <div class="arriba"><h1>La mansión<br>en tu casa</h1><p>Un escape room encantado entre tus propios muebles.</p></div>
+    <div class="abajo clic">
+      <div class="opcion"><span id="lDif">Quién juega</span><div class="grupo" id="gDif" role="radiogroup" aria-labelledby="lDif"><button data-v="1">Con peques</button><button data-v="2">En familia</button><button data-v="3">Expertos</button></div></div>
+      <div class="opcion"><span id="lDur">Partida</span><div class="grupo" id="gDur" role="radiogroup" aria-labelledby="lDur"><button data-v="3">Corta<small>3 sellos</small></button><button data-v="6">Completa<small>6 sellos</small></button></div></div>
+      <button class="placa grande" id="jugar">Entrar en la mansión</button>
+      <p id="avisoIni" hidden></p>
+      <div class="menores"><button class="hilo" id="sinAR">Jugar sin realidad aumentada</button><button class="hilo" id="ajustes">Ajustes</button><button class="hilo" id="compartir">Compartir</button><button class="hilo" id="instalar">Instalar</button></div>
+      <p id="record"></p>
+    </div>
+  </section>
+
+  <section id="escaneo" hidden>
+    <div class="cartel"><h2 id="escTit">Despierta la habitación</h2><p id="escTxt">Mueve el móvil despacio apuntando al suelo.</p>
+      <div class="medidor"><i id="escBar"></i></div>
+      <div class="cuentas"><span id="cSuelo">Suelo</span><span id="cPared">Paredes</span><span id="cMesa">Mesas</span></div></div>
+    <div class="pie"><button class="placa grande clic" id="escListo" hidden>Que empiece</button><button class="hilo clic" id="escSalir">Salir</button></div>
+  </section>
+
+  <section id="hud" hidden>
+    <div class="barra"><div id="tiempo">20:00</div><div id="sellos"></div><button class="redondo clic" id="salir" aria-label="Salir"><svg viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+    <div id="dicho" role="status"></div>
+    <svg id="punto" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle id="arco" cx="50" cy="50" r="42" pathLength="100"/></svg>
+    <div id="flecha"><svg viewBox="0 0 40 40"><path d="M20 4L34 32L20 25L6 32Z"/></svg></div>
+    <div class="mandos">
+      <button class="redondo clic" id="bNota" disabled><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v12M6 3a2 2 0 0 0-2 2v2h4M8 7v11a3 3 0 0 0 3 3h8a2 2 0 0 0 2-2v-2H11v2M11 8h5M11 12h5"/></svg><span>Pergamino</span></button>
+      <button class="redondo mayor clic" id="bLuz" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 3h10l-2 6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V9zM8 6h8M12 12v3"/></svg><span>Linterna</span></button>
+      <button class="redondo clic" id="bPista"><svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.6 2.5C12.500 12.300 12 13 12 14.500M12 18v.5"/></svg><span>Pista</span></button>
+    </div>
+  </section>
+
+  <div id="velo" hidden><div id="panel" class="clic" role="dialog" aria-modal="true"></div></div>
+  <div id="blanco"></div>
+</div>
+<script type="module" src="juego.js"></script>
+</body>
+</html>
