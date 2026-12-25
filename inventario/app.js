@@ -88,7 +88,7 @@ function acceso(m = 'entrar', correo = '') {
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between">${m === 'entrar' ? '<button type="button" class="lnk" data-m="olvido">He olvidado la contraseña</button><button type="button" class="lnk" data-m="alta">Crear cuenta</button>' : '<button type="button" class="lnk" data-m="entrar">Volver a entrar</button>'}</div></form>
   <div class="pie"><button class="btn s" onclick="instala()">Instalar app</button><button class="btn s" onclick="comparte()">Compartir</button></div></div></div>`;
   $$('[data-m]').forEach(b => b.onclick = () => acceso(b.dataset.m, $('#cor').value));
-  const b = $('#entrar'), er = $('.err'); if (m === 'entrar') pulsaLargo(b);
+  const b = $('#entrar'), er = $('.err'); if (m === 'entrar') { pulsaLargo(b); sinRelleno(correo); }
   $('form').onsubmit = e => {
     e.preventDefault(); if (b._largo) return;
     const c = $('#cor').value.trim(), k = $('#cla') ? $('#cla').value : '';
@@ -99,6 +99,12 @@ function acceso(m = 'entrar', correo = '') {
       await dentro(r.token);
     }, er);
   };
+}
+/* Chrome no debe meter solo la cuenta guardada de otra web: al tocar un campo sí la ofrece */
+function sinRelleno(correo) {
+  const l = [$('#cor'), $('#cla')]; let toca = false; const on = () => { toca = true; l.forEach(i => i.readOnly = false); };
+  l.forEach(i => { i.readOnly = true; ['pointerdown', 'focus', 'keydown'].forEach(k => i.addEventListener(k, on)); });
+  [50, 300, 1000].forEach(t => setTimeout(() => { if (!toca) { l[0].value = correo; l[1].value = ''; } }, t));
 }
 async function dentro(t) { S.token = t; pon('inv_t', t); const d = await call('datos'); S.v = 'inicio'; cierra(); toma(d); }
 

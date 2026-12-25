@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y abrirla sin conexión (la interfaz).
 // Los datos (stock y movimientos) siempre van a la red: nunca se cachean.
-const VERSION = 'inv-v1';
+const VERSION = 'inv-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'qrcode.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
