@@ -14,9 +14,11 @@
  <div class="res"><img src="img/r_cr.webp" alt="Cristales"><div><b id="h_cr">0</b><small id="v_cr"></small></div></div>
 </div>
 <button id="mision" hidden></button>
-<nav id="nav" hidden><button id="bTodo">Recoger todo</button><button id="bRegalo">Regalo</button><button id="bAjustes">Ajustes</button></nav>
+<nav id="nav" hidden><button id="bTodo">Recoger todo</button><button id="bHeroes">Héroes</button><button id="bCombate">Combatir</button></nav>
+<div id="lado" hidden><button id="bRegalo">Regalo</button><button id="bAjustes">Ajustes</button></div>
+<div id="lucha" hidden><div id="lArriba"><b id="lInfo"></b><button id="lSal">Salir</button></div><div id="lAbajo"><div class="fila"><button id="lAuto"></button><button id="lVel"></button></div><div id="habs"></div></div></div>
 <section id="portada"><h1><span>COLONIA</span>LUCAS</h1><img class="heroe" src="img/lucas.webp" alt="Lucas">
- <p>Levanta una colonia de robots. Trabajan aunque no estés.</p><button class="btn grande" id="bJugar">JUGAR</button>
+ <p>Levanta tu colonia y combate con tus robots. Trabajan aunque no estés.</p><button class="btn grande" id="bJugar">JUGAR</button>
  <div class="fila"><button class="btn sec" data-a="instalar">Instalar</button><button class="btn sec" data-a="compartir">Compartir</button></div><small>Un juego de FuturMovil</small></section>
 <div id="fondoPanel" hidden></div><section id="panel" hidden role="dialog"></section><div id="avisos" aria-live="polite"></div>
-<script src="reglas.js"></script><script src="juego.js"></script></body></html>
+<script src="reglas.js"></script><script src="combate.js"></script><script src="juego.js"></script><script src="batalla.js"></script></body></html>

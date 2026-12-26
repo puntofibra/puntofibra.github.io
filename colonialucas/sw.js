@@ -1,6 +1,6 @@
 /* COLONIA LUCAS · service worker: página siempre fresca, imágenes en caché */
-const C = 'colonialucas-v1';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css','reglas.js','juego.js','manifest.json','img/lucas.webp','fuentes/lilita.woff2','fuentes/nunito.woff2']).catch(() => {}))); });
+const C = 'colonialucas-v2';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css','reglas.js','combate.js','batalla.js','juego.js','manifest.json','img/lucas.webp','fuentes/lilita.woff2','fuentes/nunito.woff2']).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('colonialucas-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

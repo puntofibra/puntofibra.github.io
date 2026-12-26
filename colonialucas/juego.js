@@ -1,10 +1,11 @@
-/* COLONIA LUCAS · FuturMovil · fase 1 */
-const $=q=>document.querySelector(q),VER='1',URLJ='https://puntofibra.github.io/colonialucas/';
+/* COLONIA LUCAS · FuturMovil · fases 1 y 2 */
+const $=q=>document.querySelector(q),VER='2',URLJ='https://puntofibra.github.io/colonialucas/';
 const W=1500,H=1800,cv=$('#c'),g=cv.getContext('2d');
-let S,cam={x:750,y:930,k:.6},vw,vh,dpr,jugando=false,abierto=null,part=[],flot=[],met=null,proxMet=0,abriendo={},reloj=0,ultT=Date.now();
+let BAT=null,S,cam={x:750,y:930,k:.6},vw,vh,dpr,jugando=false,abierto=null,part=[],flot=[],met=null,proxMet=0,abriendo={},reloj=0,ultT=Date.now();
 const ahora=()=>{ultT=Math.max(ultT,Date.now());return ultT};
 try{S=JSON.parse(localStorage.getItem('colonialucas'))}catch(e){}
 if(!S||S.v!==1)S=nuevo(ahora());
+migra(S);
 ultT=Math.max(Date.now(),Math.min(S.ult||0,Date.now()+36e5));
 const guarda=()=>{S.ult=ahora();try{localStorage.setItem('colonialucas',JSON.stringify(S))}catch(e){}};
 const fmt=n=>{n=Math.floor(n);return n<1e4?n.toLocaleString('es-ES'):n<1e6?(n/1e3).toFixed(n<1e5?1:0).replace('.',',')+' k':(n/1e6).toFixed(1).replace('.',',')+' M'};
@@ -35,7 +36,7 @@ function pintaNiebla(){const x=niebla.getContext('2d');x.globalCompositeOperatio
 pintaNiebla();
 /* personajes */
 const lucas={x:750,y:950,tx:750,ty:950,d:1,e:0,esp:2},botis=[];let globo=null;
-const FRASES=['¡Esto ya parece una colonia!','Si te vas, seguimos trabajando.','He visto algo caer del cielo…','¿Y si subimos el Generador?','Mis cañones propulsores están a punto.','Entre las nubes de arena hay más terreno.','Pronto vendrán más héroes.'];
+const FRASES=['¡Esto ya parece una colonia!','Si te vas, seguimos trabajando.','He visto algo caer del cielo…','¿Y si subimos el Generador?','Mis cañones propulsores están a punto.','Entre las nubes de arena hay más terreno.','¡Mis amigos y yo estamos listos para combatir!'];
 function destino(o){const z=ZONAS[S.z[Math.random()*S.z.length|0]],a=Math.random()*7,r=Math.random()*z.r*.62;o.tx=z.x+Math.cos(a)*r;o.ty=z.y+Math.sin(a)*r*.8}
 function mueve(o,dt,v){const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);if(d<5){o.e=0;if((o.esp-=dt)<0){o.esp=2+Math.random()*5;destino(o)}}else{o.e=1;o.x+=dx/d*v*dt;o.y+=dy/d*v*dt;if(Math.abs(dx)>3)o.d=dx<0?-1:1}}
 /* cámara */
@@ -46,13 +47,13 @@ addEventListener('resize',talla);cam.k=Math.min(1,Math.max(.62,innerWidth/800));
 const mundo=(x,y)=>[(x-vw/2)/cam.k+cam.x,(y-vh/2)/cam.k+cam.y];
 const dedos=new Map();let mov=0,pin=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1)mov=0;else mov=99;pin=0};
-cv.onpointermove=e=>{const p=dedos.get(e.pointerId);if(!p||!jugando)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
+cv.onpointermove=e=>{const p=dedos.get(e.pointerId);if(!p||!jugando||BAT)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
  cam.x-=dx/cam.k/dedos.size;cam.y-=dy/cam.k/dedos.size;mov+=Math.abs(dx)+Math.abs(dy);
  if(dedos.size===2){const[a,b]=[...dedos.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)zoom(d/pin,(a[0]+b[0])/2,(a[1]+b[1])/2);pin=d}limita()};
-cv.onpointerup=e=>{dedos.delete(e.pointerId);pin=0;if(jugando&&!dedos.size&&mov<10)toca(...mundo(e.clientX,e.clientY))};
+cv.onpointerup=e=>{dedos.delete(e.pointerId);pin=0;if(jugando&&!BAT&&!dedos.size&&mov<10)toca(...mundo(e.clientX,e.clientY))};
 cv.onpointercancel=e=>{dedos.delete(e.pointerId);pin=0};
 function zoom(f,x,y){const a=mundo(x,y);cam.k=Math.min(1.7,Math.max(kMin(),cam.k*f));const b=mundo(x,y);cam.x+=a[0]-b[0];cam.y+=a[1]-b[1];limita()}
-cv.addEventListener('wheel',e=>{e.preventDefault();if(jugando)zoom(Math.exp(-e.deltaY*.0012),e.clientX,e.clientY)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(jugando&&!BAT)zoom(Math.exp(-e.deltaY*.0012),e.clientX,e.clientY)},{passive:false});
 for(const e of['gesturestart','dblclick'])document.addEventListener(e,x=>x.preventDefault());
 const alto=p=>{const T=TIPOS[p.t],i=I[T.img];return ok(i)?T.w*i.naturalHeight/i.naturalWidth:T.w};
 function toca(x,y){
@@ -89,7 +90,7 @@ function regaloP(){const ya=S.dia===hoy(),r=ya?S.racha:S.dia===ayer()?S.racha+1:
  if(!ya)$('#cogeR').onclick=()=>{if(S.dia===hoy())return;S.dia=hoy();S.racha=r;for(const k in q)S[k]+=q[k];son('sube');guarda();pinta();regaloP()}}
 function ajustes(){abrePanel(`<h2>Ajustes</h2><p>La partida se guarda en este dispositivo. Las cuentas y el ranking llegarán con la fase online.</p><button class="btn sec" id="aS">Sonido: ${S.son?'activado':'apagado'}</button><button class="btn sec" id="aI">Instalar el juego</button><button class="btn sec" id="aC">Compartir</button><button class="btn sec" id="aB">Empezar de cero</button>`);
  $('#aS').onclick=()=>{S.son=S.son?0:1;guarda();ajustes();son('toca')};$('#aI').onclick=instalar;$('#aC').onclick=compartir;
- $('#aB').onclick=()=>{abrePanel('<h2>¿Empezar de cero?</h2><p>Se borrará toda tu colonia y no se puede recuperar.</p><button class="btn sec" id="no">Cancelar</button><button class="btn" id="si">Borrar mi colonia</button>');$('#no').onclick=ajustes;$('#si').onclick=()=>{S=nuevo(ahora());abriendo={};pintaNiebla();guarda();pinta();cierra()}}}
+ $('#aB').onclick=()=>{abrePanel('<h2>¿Empezar de cero?</h2><p>Se borrará toda tu colonia y no se puede recuperar.</p><button class="btn sec" id="no">Cancelar</button><button class="btn" id="si">Borrar mi colonia</button>');$('#no').onclick=ajustes;$('#si').onclick=()=>{S=migra(nuevo(ahora()));abriendo={};pintaNiebla();guarda();pinta();cierra()}}}
 let inst;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
 function instalar(){if(inst){inst.prompt();inst=null;return}const ios=/iPhone|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  abrePanel('<h2>Instalar</h2>'+(matchMedia('(display-mode:standalone)').matches?'<p>Ya lo tienes instalado.</p>':ios?'<p>1. Abre el juego en Safari.<br>2. Pulsa el botón Compartir.<br>3. Elige «Añadir a pantalla de inicio».</p>':'<p>Abre el menú de tu navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>'))}
@@ -99,9 +100,9 @@ $('#bRegalo').onclick=regaloP;$('#bAjustes').onclick=ajustes;
 $('#bTodo').onclick=()=>{let n=0;for(const p of PARC)n+=coge(p,1);if(n){son('coge');guarda();pinta()}else aviso('Todavía no hay nada que recoger')};
 $('#mision').onclick=()=>{const m=MIS[S.m];if(!m)return;if(m.f(S)){for(const k in m.r)S[k]+=m.r[k];S.m++;son('sube');aviso('Misión cumplida: '+Object.keys(m.r).map(k=>'+'+fmt(m.r[k])+' '+RES[k]).join(', '));guarda();pinta()}else aviso('Premio: '+Object.keys(m.r).map(k=>fmt(m.r[k])+' '+RES[k]).join(', '))};
 function pinta(){for(const k in RES){$('#h_'+k).textContent=fmt(S[k]);$('#v_'+k).textContent=fmt(PARC.reduce((a,p)=>a+(TIPOS[p.t].p&&TIPOS[p.t].p[0]===k&&!S.b[p.id]?.up?ritmo(S,p):0),0))+'/min'}
- const m=MIS[S.m],b=$('#mision'),l=m&&m.f(S);b.className=l?'lista':'';b.textContent=m?(l?'¡Hecho! Toca para cobrar: ':'Misión: ')+m.x:'¡Todas las misiones cumplidas!';$('#bRegalo').className=S.dia===hoy()?'':'punto'}
+ const m=MIS[S.m],b=$('#mision'),l=m&&m.f(S);b.className=l?'lista':'';b.textContent=m?(l?'¡Hecho! Toca para cobrar: ':'Misión: ')+m.x:'¡Todas las misiones cumplidas!';$('#bRegalo').className=S.dia===hoy()?'':'punto';$('#bCombate').className=lv(S,'base')>=2&&poder(S)>=poderEt(S.et+1)?'punto':''}
 function paso(){const f=avanza(S,ahora());for(const p of f){son('sube');chispas(p.x,p.y-60,'#f7c52d',28);aviso(TIPOS[p.t].n+': nivel '+lv(S,p.id))}if(f.length){guarda();pinta()}return f}
-$('#bJugar').onclick=()=>{const t=ahora(),fuera=t-(S.ult||t);avanza(S,t);jugando=true;$('#portada').hidden=true;for(const i of['#hud','#mision','#nav'])$(i).hidden=false;son('sube');proxMet=20;pinta();
+$('#bJugar').onclick=()=>{const t=ahora(),fuera=t-(S.ult||t);avanza(S,t);jugando=true;$('#portada').hidden=true;for(const i of['#hud','#mision','#nav','#lado'])$(i).hidden=false;son('sube');proxMet=20;pinta();
  const s={};let n=0;for(const p of PARC){const v=Math.floor(guardado(S,p,t));if(v){const k=TIPOS[p.t].p[0];s[k]=(s[k]||0)+v;n+=v}}
  if(n&&fuera>12e4){abrePanel(`<div class="cab"><img src="img/lucas_ok.webp" alt=""><div><h2>¡Has vuelto!</h2>Has estado fuera ${tiempo(fuera/1e3)}</div></div><p>Mientras tanto, tus robots han producido:</p><div class="coste">${Object.keys(s).map(k=>`<span><img src="img/r_${k}.webp" alt="${RES[k]}">${fmt(s[k])}</span>`).join('')}</div><button class="btn" id="rt">Recoger todo</button>`);$('#rt').onclick=()=>{cierra();$('#bTodo').click()}}
  else if(!S.b.gen1)globo={t:9,x:'¡Hemos aterrizado! Toca una parcela con + para construir.'};guarda()};
@@ -122,7 +123,7 @@ function dLucas(){const o=lucas,i=I.lucas_anda;if(!ok(i))return;const alt=o.e?Ma
  for(const cx of[94,117.5,141]){const L=(o.e?34:22)+Math.random()*12;for(const[c,a,b]of[['#ff7a1a',11,1],['#ffd23c',7,.7],['#fff',3,.4]]){g.fillStyle=c;g.beginPath();g.moveTo(cx-117.5-a,-6);g.quadraticCurveTo(cx-117.5-a,L*b*.6,cx-117.5,L*b);g.quadraticCurveTo(cx-117.5+a,L*b*.6,cx-117.5+a,-6);g.fill()}}
  g.drawImage(i,f*235,0,235,250,-117.5,-250,235,250);g.restore()}
 function dBoti(o){const i=I.boti;if(!ok(i))return;const q=i.naturalWidth/4,f=o.e?[0,3][(reloj*5+o.f|0)%2]:o.f%3;sombra(o.x,o.y+2,17);g.save();g.translate(o.x,o.y-(o.e?Math.abs(Math.sin(reloj*8+o.f))*6:0));g.scale(o.d,1);g.drawImage(i,f*q,0,q,i.naturalHeight,-26,-56,52,59);g.restore()}
-function marco(ts){const dt=Math.min(.05,ts/1e3-(marco.a||ts/1e3));marco.a=ts/1e3;reloj+=dt;const t=ahora();let re=false;
+function marco(ts){const dt=Math.min(.05,ts/1e3-(marco.a||ts/1e3));marco.a=ts/1e3;reloj+=dt;if(BAT){dBatalla(dt);return requestAnimationFrame(marco)}const t=ahora();let re=false;
  for(const i in abriendo){abriendo[i]+=dt/1.6;re=true;if(abriendo[i]>=1)delete abriendo[i]}if(re)pintaNiebla();
  mueve(lucas,dt,75);const nb=Math.min(8,1+lv(S,'tal'));while(botis.length<nb)botis.push({x:750,y:900,tx:750,ty:900,d:1,e:0,esp:Math.random()*3,f:botis.length});botis.length=nb;botis.forEach(o=>mueve(o,dt,48));
  if(jugando&&!met&&(proxMet-=dt)<0){const o={};destino(o);for(let i=0;i<20&&PARC.some(p=>Math.hypot(p.x-o.tx,p.y-40-o.ty)<135);i++)destino(o);met={x:o.tx,y:o.ty,t:1.1,v:50}}
@@ -146,6 +147,6 @@ setInterval(()=>{if(!jugando)return;paso();pinta();const c=$('#cuenta');if(c&&ab
 /* actualización sola: nunca a mitad de partida */
 async function mira(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).v;if(v!==VER&&!jugando&&sessionStorage.getItem('act')!==v){sessionStorage.setItem('act',v);location.reload()}}catch(e){}}
 mira();setInterval(mira,6e4);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jugando)guarda()}else if(jugando&&ahora()-S.ult>12e4){jugando=false;$('#portada').hidden=false;for(const i of['#hud','#mision','#nav'])$(i).hidden=true;cierra();mira()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jugando)guarda()}else if(jugando&&ahora()-S.ult>12e4){if(BAT)saleBat();jugando=false;$('#portada').hidden=false;for(const i of['#hud','#mision','#nav','#lado'])$(i).hidden=true;cierra();mira()}});
 addEventListener('pagehide',()=>jugando&&guarda());
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
