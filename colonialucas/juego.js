@@ -1,6 +1,7 @@
 /* COLONIA LUCAS · FuturMovil · fases 1 y 2 */
-const $=q=>document.querySelector(q),VER='2',URLJ='https://puntofibra.github.io/colonialucas/';
+const $=q=>document.querySelector(q),VER='3',URLJ='https://puntofibra.github.io/colonialucas/';
 const W=1500,H=1800,cv=$('#c'),g=cv.getContext('2d');
+if(typeof migra==='undefined'){location.replace('./?r='+Date.now());throw new Error('Actualizando')}
 let BAT=null,S,cam={x:750,y:930,k:.6},vw,vh,dpr,jugando=false,abierto=null,part=[],flot=[],met=null,proxMet=0,abriendo={},reloj=0,ultT=Date.now();
 const ahora=()=>{ultT=Math.max(ultT,Date.now());return ultT};
 try{S=JSON.parse(localStorage.getItem('colonialucas'))}catch(e){}
@@ -145,7 +146,7 @@ function marco(ts){const dt=Math.min(.05,ts/1e3-(marco.a||ts/1e3));marco.a=ts/1e
 requestAnimationFrame(marco);
 setInterval(()=>{if(!jugando)return;paso();pinta();const c=$('#cuenta');if(c&&abierto){abierto()}},1000);setInterval(()=>jugando&&guarda(),10000);
 /* actualización sola: nunca a mitad de partida */
-async function mira(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).v;if(v!==VER&&!jugando&&sessionStorage.getItem('act')!==v){sessionStorage.setItem('act',v);location.reload()}}catch(e){}}
+async function mira(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).v;if(v!==VER&&!jugando&&sessionStorage.getItem('act')!==v){sessionStorage.setItem('act',v);location.replace('./?r='+v)}}catch(e){}}
 mira();setInterval(mira,6e4);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(jugando)guarda()}else if(jugando&&ahora()-S.ult>12e4){if(BAT)saleBat();jugando=false;$('#portada').hidden=false;for(const i of['#hud','#mision','#nav','#lado'])$(i).hidden=true;cierra();mira()}});
 addEventListener('pagehide',()=>jugando&&guarda());
