@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>COLONIA LUCAS · FuturMovil</title>
+<meta name="description" content="Construye tu colonia de robots en un planeta desconocido. Tus robots trabajan aunque no estés.">
+<meta name="theme-color" content="#7b3b2a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Colonia Lucas">
+<meta property="og:type" content="website"><meta property="og:url" content="https://puntofibra.github.io/colonialucas/"><meta property="og:title" content="FuturMovil presenta COLONIA LUCAS"><meta property="og:description" content="Construye tu colonia de robots. ¡Trabajan aunque no estés!"><meta property="og:image" content="https://puntofibra.github.io/colonialucas/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div class="res"><img src="img/r_ch.webp" alt="Chatarra"><div><b id="h_ch">0</b><small id="v_ch"></small></div></div>
+ <div class="res"><img src="img/r_en.webp" alt="Energía"><div><b id="h_en">0</b><small id="v_en"></small></div></div>
+ <div class="res"><img src="img/r_cr.webp" alt="Cristales"><div><b id="h_cr">0</b><small id="v_cr"></small></div></div>
+</div>
+<button id="mision" hidden></button>
+<nav id="nav" hidden><button id="bTodo">Recoger todo</button><button id="bRegalo">Regalo</button><button id="bAjustes">Ajustes</button></nav>
+<section id="portada"><h1><span>COLONIA</span>LUCAS</h1><img class="heroe" src="img/lucas.webp" alt="Lucas">
+ <p>Levanta una colonia de robots. Trabajan aunque no estés.</p><button class="btn grande" id="bJugar">JUGAR</button>
+ <div class="fila"><button class="btn sec" data-a="instalar">Instalar</button><button class="btn sec" data-a="compartir">Compartir</button></div><small>Un juego de FuturMovil</small></section>
+<div id="fondoPanel" hidden></div><section id="panel" hidden role="dialog"></section><div id="avisos" aria-live="polite"></div>
+<script src="reglas.js"></script><script src="juego.js"></script></body></html>
