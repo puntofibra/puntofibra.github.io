@@ -87,6 +87,16 @@ box-shadow:inset 0 2px 3px rgba(0,0,0,.45)}
 .sim.sim.bloqueada .valor{opacity:.6}
 .sim.sim.bloqueada .estado{background:rgba(0,0,0,.35)}
 .sim.sim.bloqueada .estado .punto{background:var(--rojo)}
+/* nota de la SIM bloqueada: hueco a la derecha del logo, dos lineas */
+.sim .nota{position:absolute;top:58px;left:98px;right:18px;z-index:2}
+.sim .nota[hidden]{display:none}
+.sim .nota textarea{display:block;width:100%;height:52px;box-sizing:border-box;margin:0;resize:none;
+padding:7px 10px;font-family:inherit;font-size:13px;font-weight:500;line-height:18px;color:#fff;background:rgba(0,0,0,.24);
+border:1px solid rgba(255,255,255,.22);border-radius:8px;outline:none;overflow-y:auto;scrollbar-width:none}
+.sim .nota textarea::placeholder{color:rgba(255,255,255,.5)}
+.sim .nota textarea:focus{border-color:rgba(255,255,255,.7);background:rgba(0,0,0,.36)}
+.sim .nota small{display:block;height:13px;margin-top:3px;text-align:right;font-size:11px;line-height:13px;color:rgba(255,255,255,.75)}
+.sim .nota small.mal{color:#ffb4b4}
 .sim .etiqueta{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8;margin-bottom:4px}
 .sim .dato{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .sim .valor{font-family:var(--mono);font-variant-numeric:tabular-nums;word-break:break-all;flex:1}
@@ -598,6 +608,19 @@ cuando.className = 'cuando';
 cuando.hidden = true;
 card.appendChild(cuando);
 
+const nota = document.createElement('div');
+nota.className = 'nota';
+nota.hidden = true;
+const notaTxt = document.createElement('textarea');
+notaTxt.rows = 2;
+notaTxt.maxLength = 60;
+notaTxt.placeholder = 'Escribe una nota…';
+notaTxt.setAttribute('aria-label', 'Nota de la SIM bloqueada');
+const notaEst = document.createElement('small');
+nota.appendChild(notaTxt);
+nota.appendChild(notaEst);
+card.appendChild(nota);
+
 const tel = bloque('Teléfono', 'tel', 'Copiar');
 card.appendChild(tel.cont);
 const icc = bloque('ICCID', 'icc', 'Copiar');
@@ -628,7 +651,7 @@ ultimoClic = ahora;
 if (clics === 3) { clics = 0; ultimoClic = 0; bloquear(t.sim.iccid); }
 };
 
-const t = { card: card, tel: tel, icc: icc, est: est, punto: punto, txtEst: txtEst, bAccion: bAccion, cuando: cuando, sim: s };
+const t = { card: card, tel: tel, icc: icc, est: est, punto: punto, txtEst: txtEst, bAccion: bAccion, cuando: cuando, nota: nota, notaTxt: notaTxt, notaEst: notaEst, sim: s };
 
 /* los botones se crean una vez y ya no se destruyen nunca */
 /* guardamos el ICCID, NUNCA el objeto: cada recarga del servidor traia
@@ -637,6 +660,8 @@ fantasma, se cambiaba el fantasma y la pantalla no se enteraba */
 tel.btn.onclick = function () { pulsarTelefono(t.sim.iccid); };
 icc.btn.onclick = function () { copiarIccid(t.sim.iccid); };
 bAccion.onclick = function () { accionPie(t.sim.iccid); };
+notaTxt.oninput = function () { notaEscrita(t.sim.iccid, notaTxt.value); };
+notaTxt.onblur = function () { guardarNota(t.sim.iccid); };
 return t;
 }
 
@@ -680,6 +705,14 @@ t.icc.btn.hidden = !s.iccid || s.estado !== 'marcada' || bloq;
 t.icc.btn.disabled = bloqueado;
 t.icc.btn.title = motivo;
 
+if (t.nota.hidden === bloq) t.nota.hidden = !bloq;
+const txtNota = bloq ? (s.nota || '') : '';
+/* mientras se escribe o se guarda, manda lo que hay en pantalla */
+if (!bloq || (!notasPend.has(s.iccid) && document.activeElement !== t.notaTxt)) {
+if (t.notaTxt.value !== txtNota) t.notaTxt.value = txtNota;
+}
+if (!bloq && t.notaEst.textContent) t.notaEst.textContent = '';
+
 const claseEst = 'estado ' + s.estado;
 if (t.est.className !== claseEst) t.est.className = claseEst;
 t.punto.className = guardando ? 'punto girando' : 'punto';
@@ -702,6 +735,9 @@ function pintar() {
 const r = $('rejilla');
 const lista = ordenadas();
 const vistos = new Set();
+const foco = document.activeElement; // si la rejilla se recoloca, no se pierde el cursor de la nota
+const enNota = foco && foco.tagName === 'TEXTAREA' && r.contains(foco);
+const ini = enNota ? foco.selectionStart : 0, fin = enNota ? foco.selectionEnd : 0;
 lista.forEach(function (s, i) {
 let t = tarjetas.get(s.iccid);
 if (!t) { t = crearTarjeta(s); tarjetas.set(s.iccid, t); }
@@ -712,6 +748,10 @@ if (r.children[i] !== t.card) r.insertBefore(t.card, r.children[i] || null);
 tarjetas.forEach(function (t, ic) {
 if (!vistos.has(ic)) { t.card.remove(); tarjetas.delete(ic); }
 });
+if (enNota && document.activeElement !== foco && r.contains(foco) && !foco.parentNode.hidden) {
+foco.focus({ preventScroll: true });
+foco.setSelectionRange(ini, fin);
+}
 
 pintarAlerta();
 $('vacio').hidden = sims.length > 0;
@@ -774,6 +814,9 @@ const s = buscar(iccid);
 if (!s || bloqEnVuelo.has(iccid)) return;
 if (s.estado === 'usada') { decir('Esa SIM ya está usada, no hace falta bloquearla.', 'mal'); return; }
 const v = s.bloqueada ? 0 : 1;
+const notaAntes = s.nota || '';
+quitarPendiente(iccid);
+s.nota = ''; // al desbloquear, la nota se borra
 s.bloqueada = v;
 bloqEnVuelo.add(iccid);
 pintar();
@@ -788,10 +831,63 @@ if (viva) viva.bloqueada = v;
 decir('SIM ' + (s.tel || iccid) + (v ? ' bloqueada. 3 clics en el logo para desbloquearla.' : ' desbloqueada, ya se puede usar.'), 'bien');
 } else {
 if (viva) viva.bloqueada = v ? 0 : 1;
+if (viva && !v && notaAntes) notaEscrita(iccid, notaAntes);
 decir('No se ha podido guardar el bloqueo en la hoja. Vuelve a intentarlo.', 'mal');
 }
 pintar();
 cargar(false);
+}
+
+/* ---------- nota de las SIM bloqueadas ----------
+Se guarda sola al dejar de escribir (columna Nota bloqueo de Prepago). */
+const notasPend = new Map(); // iccid -> { txt, timer, busy }
+function quitarPendiente(iccid) {
+const n = notasPend.get(iccid);
+if (n) { clearTimeout(n.timer); notasPend.delete(iccid); }
+}
+function estadoNota(iccid, texto, mal) {
+const t = tarjetas.get(iccid);
+if (!t) return;
+t.notaEst.textContent = texto;
+t.notaEst.className = mal ? 'mal' : '';
+}
+function notaEscrita(iccid, txt) {
+const s = buscar(iccid);
+if (s) s.nota = txt;
+let n = notasPend.get(iccid);
+if (!n) { n = { txt: txt, timer: 0, busy: false }; notasPend.set(iccid, n); }
+n.txt = txt;
+estadoNota(iccid, '');
+clearTimeout(n.timer);
+n.timer = setTimeout(function () { guardarNota(iccid); }, 800);
+}
+async function guardarNota(iccid) {
+const n = notasPend.get(iccid);
+if (!n || n.busy) return;
+clearTimeout(n.timer);
+const luego = function (ms) { n.timer = setTimeout(function () { guardarNota(iccid); }, ms); };
+if (bloqEnVuelo.has(iccid)) { luego(500); return; } // primero tiene que llegar el bloqueo
+n.busy = true;
+const txt = n.txt;
+estadoNota(iccid, 'Guardando…');
+let r = null;
+try { r = await llamar({ fn: 'notaSim', iccid: iccid, nota: txt }, 25000); } catch (e) {}
+n.busy = false;
+if (notasPend.get(iccid) !== n) return; // se ha desbloqueado mientras tanto
+if (r && r.ok) {
+if (n.txt !== txt) { guardarNota(iccid); return; }
+notasPend.delete(iccid);
+estadoNota(iccid, 'Guardada ✓');
+setTimeout(function () { if (!notasPend.has(iccid)) estadoNota(iccid, ''); }, 2500);
+cargar(false);
+} else if (r && r.error === 'no_bloqueada') { // la ha desbloqueado otro PC
+notasPend.delete(iccid);
+estadoNota(iccid, '');
+cargar(false);
+} else {
+estadoNota(iccid, 'Sin guardar, reintentando…', true);
+luego(5000);
+}
 }
 
 /* ---------- poner el numero a una SIM que entro como 000000000 ---------- */
@@ -1093,6 +1189,7 @@ if (!viejo) { combinadas.push(n); return; }
 viejo.tel = n.tel;
     viejo.verificada = n.verificada || 0;
 if (!bloqEnVuelo.has(n.iccid)) viejo.bloqueada = n.bloqueada || 0;
+if (!bloqEnVuelo.has(n.iccid) && !notasPend.has(n.iccid)) viejo.nota = n.nota || '';
 if (!enVuelo.has(n.iccid)) {
 viejo.estado = n.estado;
 viejo.usadaEn = n.usadaEn || 0;
