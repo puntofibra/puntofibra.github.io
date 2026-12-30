@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='2',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='3',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,auto:1,tut:0,niv:{},dia:{},racha:0,ult:'',curso:null,skin:'lucas'};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
@@ -97,7 +97,7 @@ function pon(k){if(oc||P.e[k]==='L')return;if(P.tipo==='2')return D2.pon(k);if(P
 function coloca(k){const dos=P.tipo==='2';P.e[k]='L';hist=hist.filter(h=>h[0]!==k);dibuja(k);const n=puestos().length,im=celdas[k].firstChild,fin=n===P.n;if(fin)oc=true;const yoP=P;
  celdas[k].style.zIndex=5;im.src=img('saltando',1);SON('baja');vib(12);
  im.animate([{transform:`translateY(-${tam*3.4}px) scale(1.5)`,opacity:0},{opacity:1,offset:.25},{transform:'translateY(0) scale(1)'}],{duration:330,easing:'cubic-bezier(.5,0,.9,.6)'});
- llamas(im,'saltando',340,1.5,90);
+ llamas(im,'saltando',340,1.5,60);
  setTimeout(()=>{if(!im.isConnected||P!==yoP)return;im.src=img('quieto',1);celdas[k].style.zIndex='';const[x,y,b]=centro(k),c=COL[P.reg[k]];
   im.animate([{transform:'scale(1.35,.62)'},{transform:'scale(.86,1.2) translateY(-10%)'},{transform:'scale(1.08,.93)'},{transform:'none'}],{duration:480,easing:'ease-out'});
   FX.humo(x,b-tam*.12,tam);FX.onda(x,y,tam*1.7,'#fff');FX.chispas(x,y,tam*.8,[c,'#fff'],14);SON('pon',n-1);vib(25);

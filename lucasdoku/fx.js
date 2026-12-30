@@ -1,6 +1,6 @@
 /* LUCASDOKU · partículas y sonido */
 const FX=(()=>{
- const c=document.getElementById('fx'),x=c.getContext('2d');let F=['#ff7a1a','#ffd23f','#fffbe0'],P=[],E=[],W,H,dpr,vivo=false,ant=0;
+ const c=document.getElementById('fx'),x=c.getContext('2d');let F=['#ff4a12','#ff9a1f','#ffe27a','#fffdf0'],P=[],E=[],W,H,dpr,vivo=false,ant=0;
  const suave=matchMedia('(prefers-reduced-motion:reduce)').matches?.35:1;
  function mide(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr}
  addEventListener('resize',mide);mide();
@@ -9,11 +9,14 @@ const FX=(()=>{
  function mete(p){if(P.length<900){P.push(p);arranca()}}
  function bucle(t){const d=Math.min((t-ant)/1000,.05);ant=t;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
   E=E.filter(e=>e.el.isConnected&&t<e.fin);
-  for(const e of E){const r=e.el.getBoundingClientRect();if(!r.width)continue;const k=r.height;
-   for(const[px,py]of e.pts){e.ac=(e.ac||0)+d*e.ritmo/e.pts.length;const X=r.left+r.width*px,Y=r.top+r.height*py;
-    /* chorro sólido */const L=k*(.2+Math.random()*.09)*e.f;x.globalCompositeOperation='source-over';
-    for(const[a,l,col]of[[.052,1,F[0]],[.036,.72,F[1]],[.018,.42,F[2]]]){x.fillStyle=col;x.beginPath();x.moveTo(X-k*a,Y);x.quadraticCurveTo(X-k*a*1.1,Y+L*l*.5,X,Y+L*l);x.quadraticCurveTo(X+k*a*1.1,Y+L*l*.5,X+k*a,Y);x.fill()}
-    while(e.ac>1){e.ac--;P.length<900&&P.push({x:X,y:Y+L*.6,vx:az(-.12,.12)*k,vy:az(.5,1.1)*k,v:az(.2,.42),m:.42,r:k*az(.02,.045),col:Math.random()<.5?F[0]:F[1],t:'c'})}}}
+  const L=[];for(const e of E){const m=caja(e.el);if(m)L.push([e,m])}
+  for(const[e,m]of L){x.setTransform(...m.t);const h=m.h;
+   e.pts.forEach(([px,py,ang=0],i)=>llama(px*m.w,py*h,ang,h,e,i,t));
+   /* brasas y humo que caen */e.ac=(e.ac||0)+d*e.ritmo;while(e.ac>1){e.ac--;const[px,py,ang=0]=e.pts[Math.random()*e.pts.length|0],a=ang*Math.PI/180,l=h*(.12+Math.random()*.16)*e.f,p=new DOMPoint(px*m.w-Math.sin(a)*l,py*h+Math.cos(a)*l).matrixTransform(new DOMMatrix(m.t)),k=m.k;
+    mete({x:p.x/dpr+az(-.02,.02)*k,y:p.y/dpr,vx:az(-.16,.16)*k-Math.sin(a)*k*.3,vy:az(.5,1.1)*k,v:az(.18,.5),m:.45,r:k*az(.003,.0085),col:F[1+(Math.random()*2|0)],t:'c'})}}
+  /* se borra el fuego que tapa el propio robot: así sale de DENTRO de los cañones */
+  x.globalCompositeOperation='destination-out';for(const[e,m]of L){x.setTransform(...m.t);try{x.drawImage(e.el,0,0,m.w,m.h)}catch(_){}}
+  x.globalCompositeOperation='source-over';x.setTransform(dpr,0,0,dpr,0,0);
   P=P.filter(p=>(p.v-=d)>0);
   for(const p of P){p.vy+=(p.g||0)*d;p.vx*=1-(p.fr||0)*d;p.vy*=1-(p.fr||0)*d;p.x+=p.vx*d;p.y+=p.vy*d;const a=Math.min(1,p.v/p.m);x.globalAlpha=a*(p.a||1);x.fillStyle=p.col;
    if(p.t==='c'){x.beginPath();x.arc(p.x,p.y,p.r*(p.cre?2-a:a),0,7);x.fill()}
@@ -22,6 +25,19 @@ const FX=(()=>{
    else{p.an+=p.va*d;x.save();x.translate(p.x,p.y);x.rotate(p.an);x.scale(1,Math.cos(p.an*2.3));x.fillRect(-p.r,-p.r*.55,p.r*2,p.r*1.1);x.restore()}}
   x.globalAlpha=1;
   if(P.length||E.length)requestAnimationFrame(bucle);else{vivo=false;x.clearRect(0,0,W,H)}}
+ /* sitio exacto del dibujo en pantalla, con su giro y su estirón */
+ function caja(el){const r=el.getBoundingClientRect();if(!r.width||!el.naturalWidth)return null;const W0=el.offsetWidth,H0=el.offsetHeight,k=Math.min(W0/el.naturalWidth,H0/el.naturalHeight),w=el.naturalWidth*k,h=el.naturalHeight*k,s=getComputedStyle(el);
+  let m=new DOMMatrix();if(s.rotate&&s.rotate!=='none')m=m.rotate(parseFloat(s.rotate));if(s.scale&&s.scale!=='none'){const[a,b]=s.scale.split(' ').map(Number);m=m.scale(a,b||a)}if(s.transform!=='none')m=m.multiply(new DOMMatrix(s.transform));
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;return{w,h,k:h*Math.hypot(m.c,m.d),t:[m.a*dpr,m.b*dpr,m.c*dpr,m.d*dpr,(cx-(m.a*w+m.c*h)/2)*dpr,(cy-(m.b*w+m.d*h)/2)*dpr]}}
+ const rgba=(c,a)=>{const n=parseInt(c.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+ /* una llamarada: cuatro capas que ondulan, sin bordes duros y afinándose hacia la punta */
+ function llama(X,Y,ang,h,e,i,t){x.save();x.translate(X,Y);x.rotate(ang*Math.PI/180);const q=t/1000,fs=i*2.1,pul=1+.1*Math.sin(q*31+fs)+.07*Math.sin(q*53+fs*3)+(Math.random()-.5)*.05,largo=h*.34*e.f*pul*(i===1?1.12:1),y0=-h*.03,N=14;
+  const g0=x.createRadialGradient(0,h*.03,0,0,h*.03,h*.13);g0.addColorStop(0,rgba(F[1],.42));g0.addColorStop(1,rgba(F[0],0));x.fillStyle=g0;x.fillRect(-h*.14,-h*.1,h*.28,h*.28);
+  for(const[an,la,c,c2,a]of[[.05,1,F[0],F[0],.8],[.041,.8,F[1],F[0],.95],[.029,.58,F[2],F[1],1],[.017,.36,F[3],F[2],1]]){const l=largo*la,D=[],I=[];
+   for(let n=0;n<=N;n++){const u=n/N,y=y0+(l-y0)*u,on=Math.sin(u*5.5-q*17+fs)*h*.016*u*u+Math.sin(u*11-q*29+fs)*h*.006*u,ab=h*an*(.62+.5*Math.sin(Math.PI*Math.min(1,.12+u*1.5)))*Math.pow(1-u,.62+.25*u)*(1+.07*Math.sin(u*14-q*36+fs));D.push([on+ab,y]);I.unshift([on-ab,y])}
+   const g=x.createLinearGradient(0,y0,0,l);g.addColorStop(0,rgba(c,a));g.addColorStop(.45,rgba(c,a));g.addColorStop(.8,rgba(c2,a*.55));g.addColorStop(1,rgba(c2,0));x.fillStyle=g;
+   const T=[...D,...I];x.beginPath();x.moveTo(...T[0]);for(let n=1;n<T.length-1;n++)x.quadraticCurveTo(...T[n],(T[n][0]+T[n+1][0])/2,(T[n][1]+T[n+1][1])/2);x.closePath();x.fill()}
+  x.restore()}
  return{
   /* los 3 cañones de Lucas echan fuego */
   fuego(el,pts,ms,f=1,ritmo=70){const e={el,pts,f,ritmo:ritmo*suave,fin:performance.now()+ms};E.push(e);arranca();return()=>{e.fin=0}},
