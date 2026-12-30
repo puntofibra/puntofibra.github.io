@@ -1,6 +1,6 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='5',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},racha:0,ult:'',curso:null,skin:'lucas'};
+const VER='6',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
 const vib=p=>{if(G.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
@@ -36,14 +36,14 @@ function tema(m){const[,a]=MUNDOS[m];document.documentElement.style.setProperty(
 let pant='inicio',apagaFuego=null;
 function pinta(id){pant=id;$$('.pant').forEach(p=>p.hidden=p.id!==id);if(apagaFuego){apagaFuego();apagaFuego=null}
  if(id==='inicio'){tema(0);const n=siguiente(),d=G.dia[hoy()];$('#tJugar').textContent=hechos()>=200?'¡Has completado los 200!':G.curso&&G.curso.tipo==='n'?'Seguir en el nivel '+(G.curso.i+1):'Nivel '+(n+1);
-  $('#tDiario').textContent=d?'Hecho en '+mmss(d[1])+' · racha de '+rachaViva():(rachaViva()?'Racha de '+rachaViva()+(rachaViva()>1?' días':' día'):'Uno nuevo cada día');
+  $('#tDiario').textContent=d?'Hecho en '+mmss(d[1])+'':(rachaViva()?'Racha de '+rachaViva()+(rachaViva()>1?' días':' día'):'Uno nuevo cada día');
   enciende();mira()}
- if(id==='niveles')lista()}
+ C2.chapa();if(id==='niveles')lista();if(id==='logros'){tema(0);C2.logros()};if(id==='ranking'){tema(0);C2.ranking()}}
 const enciende=()=>{if(apagaFuego)apagaFuego();apagaFuego=pant==='inicio'?llamas($('#heroe'),'saltando',1e12,.75,26):null};
 async function ir(id,antes){const t=$('#telon');SON('toca');await t.animate([{clipPath:'circle(0 at 50% 50%)'},{clipPath:'circle(75% at 50% 50%)'}],{duration:260,easing:'ease-in',fill:'forwards'}).finished;
  cierra();if(antes)antes();pinta(id);if(id==='juego')monta();
  t.animate([{clipPath:'inset(0 0 0 0)'},{clipPath:'inset(0 0 100% 0)'}],{duration:340,easing:'cubic-bezier(.7,0,.2,1)',fill:'forwards'})}
-const rachaViva=()=>{const a=new Date();a.setDate(a.getDate()-1);return G.ult===hoy()||G.ult===hoy(a)?G.racha:0};
+const rachaViva=()=>{const a=new Date();a.setDate(a.getDate()-1);const r=C2.rachas(),u=Date.parse(hoy(a)+'T00:00:00Z')/864e5;return r.ult===u||r.ult===u+1?r.fin:0};
 $$('#logo span').forEach((s,i)=>{s.animate([{transform:'translateY(-90vh) rotate(-30deg)'},{transform:'none',offset:.6},{transform:'translateY(-22%) scale(.96,1.05)',offset:.75},{transform:'none'}],{duration:800,delay:i*70,fill:'backwards',easing:'ease-in'});
 });
 $('#logo').onpointerdown=e=>{const s=e.target.closest('span');if(!s)return;SON('salto',[...s.parentNode.children].indexOf(s));s.animate([{transform:'none'},{transform:'translateY(-45%) rotate(10deg)'},{transform:'none'}],{duration:380,easing:'ease-out'})};
@@ -55,7 +55,9 @@ function lista(){const s=siguiente();$('#total').textContent=hechos()+' / 200';
 
 /* ---------- partida ---------- */
 let P=null,oc=true,celdas=[],U=[],tam=40,hist=[],pistaAct=null,ultFrase=0;
-function empieza(tipo,i){const c=G.curso;P=c&&c.tipo===tipo&&c.i===i&&c.v>0?c:{tipo,i,m:'',v:3,p:3,ay:0,f:0,t:0};ir('juego')}
+function empieza(tipo,i){const d=tipo==='d',c=d?G.cursoD:G.curso,a=d&&G.acum&&G.acum.i===i?G.acum:{ay:0,f:0,t:0};P=c&&c.tipo===tipo&&c.i===i&&c.v>0?c:{tipo,i,m:'',v:3,p:3,ay:a.ay,f:a.f,t:a.t};ir('juego')}
+/* en el reto del día, repetir no borra ni el tiempo ni los fallos */
+const suelta1=()=>{if(P.tipo==='d'){G.cursoD=null;if(!G.dia[hoy()])G.acum={i:P.i,ay:P.ay,f:P.f,t:P.t}}else G.curso=null;guarda()};
 function monta(){const dos=P.tipo==='2',cod=dos?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
  if(P.m.length!==cod.length)P.m='.'.repeat(cod.length);P.e=[...P.m];/* . vacío, x tachada, a tachada sola, m error, L Lucas */
  hist=[];pistaAct=null;oc=true;U=Motor.unidades(P.n,P.reg);tema(P.tipo==='n'?P.i/20|0:dos?4:1);
@@ -84,7 +86,7 @@ function dibuja(k,ret=0){const c=celdas[k],v=P.e[k];c.innerHTML=v==='L'?`<img sr
  c.setAttribute('aria-label',`Fila ${(k/P.n|0)+1}, columna ${k%P.n+1}, color ${P.reg[k]+1}, ${v==='L'?'Lucas':v==='.'?'vacía':'tachada'}`)}
 const centro=k=>{const r=celdas[k].getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.bottom]};
 const puestos=()=>P.e.flatMap((v,k)=>v==='L'?[k]:[]);
-function salva(){if(P.tipo==='2')return;P.m=P.e.join('');const{tipo,i,m,v,p,ay,f,t}=P;G.curso={tipo,i,m,v,p,ay,f,t};guarda()}
+function salva(){if(P.tipo==='2')return;P.m=P.e.join('');const{tipo,i,m,v,p,ay,f,t}=P;G[tipo==='d'?'cursoD':'curso']={tipo,i,m,v,p,ay,f,t};guarda()}
 function vidas(rota){$('#vidas').setAttribute('aria-label',P.v+' baterías de 3');$('#vidas').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 21 36" class="${i<P.v?'':'gast'}" style="${i===P.v&&rota?'':'animation:none'}"><rect x="6" width="9" height="5" rx="2" fill="#fff"/><rect y="3" width="21" height="33" rx="6" fill="#fff"/><rect class="car" x="3.500" y="6.500" width="14" height="26" rx="3.500"/><path fill="${i<P.v?'#0a5a35':'none'}" d="M11.800 11 6 21h4l-1 7 6-10h-4z"/></svg>`).join('')}
 let coachT;function coach(p,ms){const c=$('#coach');c.src=img(p);clearTimeout(coachT);if(p!=='quieto')c.animate([{transform:'none'},{transform:'scale(1.12,.88)'},{transform:'translateY(-12%) scale(.94,1.08)'},{transform:'none'}],{duration:420});if(ms)coachT=setTimeout(()=>c.src=img('quieto'),ms)}
 function dice(t,ap){$('#frase').textContent=t;$('#bAplica').hidden=!ap;$('#bocadillo').animate([{scale:.94},{scale:1}],{duration:220,easing:'cubic-bezier(.2,2,.4,1)'})}
@@ -141,13 +143,13 @@ $('#bPista').onclick=()=>{if(oc)return;if(pistaAct){celdas[pistaAct.zona[0]].ani
 $('#bAplica').onclick=async()=>{const d=pistaAct;if(!d||oc)return;limpiaPista();coach('quieto');if(d.mal!=null)tacha(d.mal,false);else if(d.pon!=null)return pon(d.pon);else for(const k of d.quita){tacha(k,true);await espera(45)}dice('¡Hecho! Sigue tú.');salva()};
 $('#bDeshacer').onclick=()=>{if(oc)return;const h=hist.pop();if(!h){SON('no');return}if('Lma'.includes(P.e[h[0]]))return $('#bDeshacer').onclick();P.e[h[0]]=h[1];dibuja(h[0]);SON('quita');salva()};
 $('#bReinicia').onclick=()=>{if(oc)return;abre(`<h2>¿Empezar de cero?</h2><p>Se borra lo que llevas en este tablero.</p><div class="fila"><button class="btn claro" data-c>Seguir</button><button class="btn oro" id="pR">Reiniciar</button></div>`);$('#pR').onclick=repite};
-function repite(){const{tipo,i}=P;G.curso=null;empieza(tipo,i)}
+function repite(){const{tipo,i}=P;suelta1();empieza(tipo,i)}
 
 /* ---------- final ---------- */
-async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)G.curso=null;const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let mejor=false;
+async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)suelta1();const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let nl='';let mejor=false;
  if(P.tipo==='n'){const a=G.niv[P.i];mejor=!a||P.t<a[1];G.niv[P.i]=[Math.max(est,a?a[0]:0),a?Math.min(a[1],P.t):P.t]}
- else if(!dos&&!G.dia[hoy()]){const r=rachaViva();G.dia[hoy()]=[est,P.t];if(G.ult!==hoy())G.racha=r+1;G.ult=hoy()}
- guarda();const sigo=()=>pant==='juego'&&P===yo;coach('celebrando');dice('¡TODOS APARCADOS!');
+ else if(!dos&&!G.dia[hoy()]){G.dia[hoy()]=[est,P.t,P.f,P.ay];G.acum=null}
+ if(!dos){nl=C2.nuevos();C2.sube()}guarda();const sigo=()=>pant==='juego'&&P===yo;coach('celebrando');dice('¡TODOS APARCADOS!');
  await espera(480);if(!sigo())return;$$('.cel .x').forEach(x=>x.animate([{opacity:.3},{opacity:0,scale:.2}],{duration:300,fill:'forwards'}));
  const gs=$$('.losa');for(let i=0;i<L.length;i++){const im=celdas[L[i]].querySelector('img'),g=gs[P.reg[L[i]]];im.src=img('celebrando',1);celdas[L[i]].style.zIndex=6;SON('salto',i);const[x,y]=centro(L[i]);FX.chispas(x,y,tam*.7,[COL[P.reg[L[i]]],'#fff'],8);
   im.animate([{transform:'none'},{transform:'translateY(-55%) scale(.92,1.12)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:460,easing:'ease-out'});g.animate([{transform:'none'},{transform:'translateY(-4%) scale(1.04)'},{transform:'none'}],{duration:420,easing:'ease-out'});destello(g,.5,480);await espera(105)}
@@ -157,13 +159,13 @@ async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)G.curso=null;const 
  await espera(1150);if(!sigo())return;if(dos)return D2.activo&&D2.final();SON('gana');FX.confeti(innerWidth*.15,innerHeight*.75,70,COL);FX.confeti(innerWidth*.85,innerHeight*.75,70,COL);await espera(350);if(!sigo())return;
  const n=P.tipo==='n',ult=n&&P.i>=199,m=n&&P.i%20===19&&!ult;
  abre(`<img class="lucas" src="${img('celebrando')}" alt=""><h2>${ult?'¡LOS 200 COMPLETADOS!':m?'¡'+MUNDOS[P.i/20|0][0]+' superado!':n?'¡Nivel '+(P.i+1)+' superado!':'¡Reto del día hecho!'}</h2><div class="grandes">${estrellas(est)}</div>
- <div class="datos"><span><b>${mmss(P.t)}</b>${n&&mejor?'mejor tiempo':'tiempo'}</span>${n?`<span><b>${mmss(G.niv[P.i][1])}</b>récord</span>`:`<span><b>${G.racha}</b>${G.racha===1?'día seguido':'días seguidos'}</span>`}</div>
+ <div class="datos"><span><b>${mmss(P.t)}</b>${n&&mejor?'mejor tiempo':'tiempo'}</span>${n?`<span><b>${mmss(G.niv[P.i][1])}</b>récord</span>`:`<span><b>${rachaViva()}</b>${rachaViva()===1?'día seguido':'días seguidos'}</span>`}</div>
  ${est<3?`<p>${P.f?'Sin fallos':'Sin pistas'} te llevas las 3 estrellas.</p>`:'<p>Perfecto: sin fallos y sin pistas.</p>'}
- ${n&&!ult?'<button class="btn oro grande" id="pS"><b>SIGUIENTE</b></button>':''}<div class="fila"><button class="btn claro" id="pI">Inicio</button><button class="btn claro" id="pC">Compartir</button>${n?'<button class="btn claro" id="pO">Repetir</button>':''}</div>`,true);
+ ${nl}${n?'':'<button class="btn oro" id="pR">Ver el ranking de hoy</button>'}${!G.ses&&(!n||P.i%5===4)?'<button class="enl" id="pE">Entra para guardar tu progreso y salir en el ranking</button>':''}${n&&!ult?'<button class="btn oro grande" id="pS"><b>SIGUIENTE</b></button>':''}<div class="fila"><button class="btn claro" id="pI">Inicio</button><button class="btn claro" id="pC">Compartir</button>${n?'<button class="btn claro" id="pO">Repetir</button>':''}</div>`,true);
  $('#panel .lucas').animate([{transform:'translateY(-70vh)'},{transform:'none',offset:.6},{transform:'scale(1.15,.82)',offset:.72},{transform:'none'}],{duration:800,easing:'ease-in'});
  $$('#panel .grandes .on').forEach((s,i)=>{s.style.animationDelay=.55+i*.28+'s';setTimeout(()=>{if(!s.isConnected)return;SON('estrella',i);const r=s.getBoundingClientRect();FX.chispas(r.left+r.width/2,r.top+r.height/2,34,['#ffc93c','#fff'],14)},750+i*280)});
- const sg=$('#pS');if(sg)sg.onclick=()=>empieza('n',P.i+1);$('#pI').onclick=()=>ir('inicio');if(n)$('#pO').onclick=repite;$('#pC').onclick=()=>compartir(n?`He superado el nivel ${P.i+1} de LUCASDOKU en ${mmss(P.t)}. ¿Me ganas?`:`Reto del día de LUCASDOKU hecho en ${mmss(P.t)}. ¿Me ganas?`)}
-function pierde(){G.curso=null;guarda();SON('pierde');abre(`<img class="lucas" src="${img('golpeado')}" alt=""><h2>Sin baterías</h2><p>Llevabas ${puestos().length} de ${P.n} aparcados. Siempre hay una casilla que sale por lógica: si dudas, pide pista.</p><button class="btn oro grande" id="pO"><b>OTRA VEZ</b></button><button class="btn claro" id="pI">Inicio</button>`,true);$('#pO').onclick=repite;$('#pI').onclick=()=>ir('inicio')}
+ const sg=$('#pS');if(sg)sg.onclick=()=>empieza('n',P.i+1);$('#pI').onclick=()=>ir('inicio');if($('#pE'))$('#pE').onclick=()=>ir('inicio').then(()=>C2.acceso('crear'));if($('#pR'))$('#pR').onclick=()=>ir('ranking',()=>C2.cual('reto'));if(n)$('#pO').onclick=repite;$('#pC').onclick=()=>compartir(n?`He superado el nivel ${P.i+1} de LUCASDOKU en ${mmss(P.t)}. ¿Me ganas?`:`Reto del día de LUCASDOKU hecho en ${mmss(P.t)}. ¿Me ganas?`)}
+function pierde(){suelta1();SON('pierde');abre(`<img class="lucas" src="${img('golpeado')}" alt=""><h2>Sin baterías</h2><p>Llevabas ${puestos().length} de ${P.n} aparcados. Siempre hay una casilla que sale por lógica: si dudas, pide pista.</p><button class="btn oro grande" id="pO"><b>OTRA VEZ</b></button><button class="btn claro" id="pI">Inicio</button>`,true);$('#pO').onclick=repite;$('#pI').onclick=()=>ir('inicio')}
 
 /* ---------- paneles ---------- */
 let fijo=false;function abre(h,f){fijo=!!f;if(apagaFuego){apagaFuego();apagaFuego=null}$('#panel').hidden=true;$('#panel').innerHTML=h;void $('#panel').offsetWidth;$('#panel').hidden=$('#velo').hidden=false;$('#panel').scrollTop=0;$$('#panel [data-c]').forEach(b=>b.onclick=()=>{SON('toca');cierra()})}
@@ -205,7 +207,9 @@ $$('[data-a]').forEach(b=>b.onclick=()=>{SON('toca');({instalar,compartir,ajuste
 $$('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 $('#bJugar').onclick=()=>{const c=G.curso;empieza('n',c&&c.tipo==='n'&&c.v>0?c.i:siguiente())};
 $('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras button').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));
-$('#bDiario').onclick=()=>empieza('d',numDia());$('#bNiveles').onclick=()=>ir('niveles');$('#bComo').onclick=()=>{SON('toca');como()};
+$('#bDiario').onclick=()=>G.dia[hoy()]?ir('ranking',()=>C2.cual('reto')):empieza('d',numDia());
+$('#bRanking').onclick=()=>ir('ranking');$('#bLogros').onclick=()=>ir('logros');$('#bCuenta').onclick=()=>{SON('toca');G.ses?C2.perfil():C2.acceso()};$$('#rkPest button').forEach(b=>b.onclick=()=>{SON('toca');C2.cual(b.dataset.c)});
+$('#bNiveles').onclick=()=>ir('niveles');$('#bComo').onclick=()=>{SON('toca');como()};
 $('#bAtras').onclick=()=>{if(P.tipo==='2')return D2.salir();if(oc&&$('#panel').hidden&&puestos().length===P.n)return;if(P.v>0&&puestos().length<P.n)salva();ir(P.tipo==='n'?'niveles':'inicio')};
 setInterval(()=>{if(pant==='juego'&&P&&!oc&&!document.hidden&&$('#panel').hidden){P.t++;$('#reloj').textContent=mmss(P.t);if(P.t%5===0)salva();
  const l=puestos();if(l.length&&P.t%4===0){const i=celdas[l[Math.random()*l.length|0]].querySelector('img');i&&i.animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(7deg)'},{transform:'none'}],{duration:600})}}},1000);
@@ -214,4 +218,4 @@ async function mira(){try{const r=await fetch('version.json?t='+Date.now(),{cach
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pant==='inicio')pinta('inicio')});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* arranca cuando ya está cargado dobles.js */
-addEventListener('DOMContentLoaded',()=>{pinta('inicio');const c=(new URLSearchParams(location.search).get('dobles')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(c.length===4){history.replaceState(null,'',location.pathname);D2.invitado(c)}});
+addEventListener('DOMContentLoaded',()=>{if(!G.log)G.log=C2.logrados();pinta('inicio');C2.sube();const c=(new URLSearchParams(location.search).get('dobles')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);if(c.length===4){history.replaceState(null,'',location.pathname);D2.invitado(c)}});

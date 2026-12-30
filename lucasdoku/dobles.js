@@ -1,8 +1,6 @@
 /* LUCASDOKU · A DOBLES: los dos móviles conectados directamente (WebRTC).
-   El Apps Script de LUCAS EVOLUCIONA solo guarda la invitación del QR para emparejarlos.
+   El Apps Script solo guarda la invitación del QR para emparejarlos.
    El anfitrión (0) decide quién llega antes a cada casilla; el invitado (1) pide y recibe. */
-const API='https://script.google.com/macros/s/AKfycbxuAnsDCHTgzEPETftmWm6Zoeb7BVfad9bydoFH6mk860tnN4Q3CFWXPDHmhojbCYsvKg/exec';
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const D2=(()=>{
  const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
  let pc=null,dc=null,yo=-1,cod='',nom=['',''],tam=8,sonda=0,limite=0,rev=[false,false],turno=0;
@@ -20,7 +18,7 @@ const D2=(()=>{
 
  /* ---------- menús ---------- */
  function menu(){if(!('RTCPeerConnection'in window)){abre('<h2>A dobles</h2><p>Este navegador no permite jugar a dobles.</p><button class="btn oro" data-c>Vale</button>');return}
-  abre(`<h2>A dobles</h2><p>Los dos en el mismo tablero, a la vez. Gana quien consiga más puntos.</p><label class="campo">Tu nombre<input id="d2n" maxlength="12" autocomplete="nickname" value="${esc(G.nom||'')}" placeholder="Jugador 1"></label>
+  abre(`<h2>A dobles</h2><p>Los dos en el mismo tablero, a la vez. Gana quien consiga más puntos.</p><label class="campo">Tu nombre<input id="d2n" maxlength="12" autocomplete="nickname" value="${esc(G.nom||G.user||'')}" placeholder="Jugador 1"></label>
   <div class="tams" role="radiogroup" aria-label="Tamaño">${[[7,'Rápida'],[8,'Normal'],[10,'Larga']].map(([n,t])=>`<button role="radio" aria-checked="${n===tam}" data-n="${n}">${t}<small>${n} × ${n}</small></button>`).join('')}</div>
   <button class="btn oro grande" id="d2c"><b>CREAR PARTIDA</b></button><div class="unir"><input id="d2k" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Código" aria-label="Código de la partida"><button class="btn claro" id="d2u">Unirme</button></div><div class="fila"><button class="btn claro" id="d2h">Cómo se juega</button><button class="btn claro" data-c>Volver</button></div>`);
   const nombre=()=>{G.nom=limpio($('#d2n').value);guarda()};
@@ -28,7 +26,7 @@ const D2=(()=>{
   $('#d2c').onclick=()=>{SON('toca');nombre();crear()};$('#d2h').onclick=()=>{nombre();SON('toca');como(false,true)};
   $('#d2u').onclick=()=>{const k=$('#d2k').value.toUpperCase().replace(/[^A-Z]/g,'');if(k.length!==4){SON('no');$('#d2k').focus();return}SON('toca');nombre();unir(k)}}
  const espero=t=>{abre(`<h2>A dobles</h2><div class="rueda"></div><p id="d2t">${t}</p><button class="btn claro" id="d2x">Cancelar</button>`,true);$('#d2x').onclick=()=>{corta();menu()}};
- async function crear(){corta();yo=0;nom=[G.nom||'Jugador 1',''];const v=turno;espero('Preparando la partida…');
+ async function crear(){corta();yo=0;nom=[G.nom||G.user||'Jugador 1',''];const v=turno;espero('Preparando la partida…');
   try{const p=pc=new RTCPeerConnection(ICE);vigila(p);canal(p.createDataChannel('lucasdoku',{ordered:true}));await p.setLocalDescription(await p.createOffer());await hielo();if(v!==turno)return;
    const r=await pide('salaCrear',{sdp:p.localDescription.sdp,nombre:nom[0]});if(v!==turno)return;cod=r.code;const url=URLJ+'?dobles='+cod;
    abre(`<h2>Que escanee esto</h2><div class="qr"></div><p>con la cámara de su móvil, o que entre en «A dobles» y escriba</p><div class="cod">${esc(cod)}</div><p id="d2t">Esperando a tu rival…</p><div class="fila"><button class="btn oro" id="d2e">Enviar enlace</button><button class="btn claro" id="d2x">Cancelar</button></div>`,true);
@@ -38,12 +36,12 @@ const D2=(()=>{
     if(!s.ok){if(/caducado|no existe/.test(s.error||'')){clearInterval(sonda);const e=$('#d2t');if(e)e.textContent='El código ha caducado. Crea otra partida.'}return}
     if(s.a&&!p.remoteDescription){clearInterval(sonda);const e=$('#d2t');if(e)e.textContent=(s.gn||'Tu rival')+' está entrando…';limite=setTimeout(fallida,20000);try{await p.setRemoteDescription({type:'answer',sdp:s.a})}catch(_){fallida()}}},1300)
   }catch(e){if(v===turno)problema(e)}}
- async function unir(c){corta();yo=1;cod=c;nom=['',G.nom||'Jugador 2'];const v=turno;espero('Buscando la partida '+esc(c)+'…');
+ async function unir(c){corta();yo=1;cod=c;nom=['',G.nom||G.user||'Jugador 2'];const v=turno;espero('Buscando la partida '+esc(c)+'…');
   try{const s=await pide('salaVer',{code:c,rol:'guest'});if(v!==turno)return;nom[0]=limpio(s.hn)||'Jugador 1';const p=pc=new RTCPeerConnection(ICE);vigila(p);p.ondatachannel=e=>canal(e.channel);
    await p.setRemoteDescription({type:'offer',sdp:s.o});await p.setLocalDescription(await p.createAnswer());await hielo();if(v!==turno)return;await pide('salaUnir',{code:c,sdp:p.localDescription.sdp,nombre:nom[1]});if(v!==turno)return;
    const e=$('#d2t');if(e)e.textContent='Conectando con '+nom[0]+'…';limite=setTimeout(fallida,20000)}catch(e){if(v===turno)problema(e)}}
  /* llega desde el QR */
- function invitado(c){abre(`<img class="lucas" src="${img('saltando')}" alt=""><h2>¡Te han retado!</h2><p>Partida a dobles <b>${esc(c)}</b></p><label class="campo">Tu nombre<input id="d2n" maxlength="12" autocomplete="nickname" value="${esc(G.nom||'')}" placeholder="Jugador 2"></label><button class="btn oro grande" id="d2c"><b>ENTRAR</b></button><button class="btn claro" id="d2h">Cómo se juega</button>`,true);
+ function invitado(c){abre(`<img class="lucas" src="${img('saltando')}" alt=""><h2>¡Te han retado!</h2><p>Partida a dobles <b>${esc(c)}</b></p><label class="campo">Tu nombre<input id="d2n" maxlength="12" autocomplete="nickname" value="${esc(G.nom||G.user||'')}" placeholder="Jugador 2"></label><button class="btn oro grande" id="d2c"><b>ENTRAR</b></button><button class="btn claro" id="d2h">Cómo se juega</button>`,true);
   const nombre=()=>{G.nom=limpio($('#d2n').value);guarda()};$('#d2c').onclick=()=>{SON('toca');nombre();unir(c)};$('#d2h').onclick=()=>{nombre();como(false,true,()=>invitado(c))}}
 
  /* ---------- mensajes ---------- */
@@ -70,8 +68,8 @@ const D2=(()=>{
  function cara(q,c){const j=$$('.jug')[q===yo?0:1];if(!j)return;$$('.cara2').forEach(x=>x.dataset.q==q&&x.remove());const i=document.createElement('img');i.className='cara2';i.dataset.q=q;i.src=img(c);const r=j.getBoundingClientRect();i.style.left=r.left+r.width/2+'px';i.style.top=r.bottom+4+'px';document.body.append(i);SON('salto',c==='celebrando'?6:c==='serio'?2:0);
   i.animate([{transform:'translateX(-50%) scale(0)'},{transform:'translateX(-50%) scale(1.15)',offset:.12},{transform:'translateX(-50%)',offset:.2},{transform:'translateX(-50%) rotate(6deg)',offset:.5},{transform:'translateX(-50%)',offset:.85},{transform:'translateX(-50%) scale(0)'}],{duration:1900}).finished.then(()=>i.remove())}
  async function cuenta(){const yoP=P;for(const t of['3','2','1','¡YA!']){if(P!==yoP||pant!=='juego'||yo<0)return;const e=document.createElement('div');e.className='cuenta';e.textContent=t;document.body.append(e);SON(t==='¡YA!'?'gana':'losa',4);vib(20);e.animate([{transform:'scale(2.4)',opacity:0},{transform:'scale(1)',opacity:1,offset:.3},{transform:'scale(1)',opacity:1,offset:.7},{transform:'scale(.5)',opacity:0}],{duration:620}).finished.then(()=>e.remove());if(t==='¡YA!'){P.vivo=true;oc=false}else await espera(640)}}
- function final(){P.vivo=false;const a=P.pts[yo],b=P.pts[1-yo],g=a>b,e=a===b,r=esc(nom[1-yo]),n=x=>String(x).replace('-','−');SON(g||e?'gana':'pierde');if(g)FX.confeti(innerWidth/2,innerHeight*.7,120,COL,1.1);
-  abre(`<img class="lucas" src="${img(g?'celebrando':e?'serio':'golpeado')}" alt=""><h2>${g?'¡HAS GANADO!':e?'¡Empate!':'Gana '+r}</h2><div class="duelo"><span class="${g?'va':''}">Tú<b>${n(a)}</b><small>${P.fal[yo]} ${P.fal[yo]===1?'fallo':'fallos'}</small></span><span class="${!g&&!e?'va':''}">${r}<b>${n(b)}</b><small>${P.fal[1-yo]} ${P.fal[1-yo]===1?'fallo':'fallos'}</small></span></div><button class="btn oro grande" id="d2r"><b>${rev[1-yo]?'¡ACEPTAR REVANCHA!':'REVANCHA'}</b></button><button class="btn claro" id="d2f">Salir</button>`,true);
+ function final(){P.vivo=false;const a=P.pts[yo],b=P.pts[1-yo],g=a>b,e=a===b,r=esc(nom[1-yo]),n=x=>String(x).replace('-','−');G.dob[g?0:e?1:2]++;guarda();const nl=C2.nuevos();C2.sube();SON(g||e?'gana':'pierde');if(g)FX.confeti(innerWidth/2,innerHeight*.7,120,COL,1.1);
+  abre(`<img class="lucas" src="${img(g?'celebrando':e?'serio':'golpeado')}" alt=""><h2>${g?'¡HAS GANADO!':e?'¡Empate!':'Gana '+r}</h2><div class="duelo"><span class="${g?'va':''}">Tú<b>${n(a)}</b><small>${P.fal[yo]} ${P.fal[yo]===1?'fallo':'fallos'}</small></span><span class="${!g&&!e?'va':''}">${r}<b>${n(b)}</b><small>${P.fal[1-yo]} ${P.fal[1-yo]===1?'fallo':'fallos'}</small></span></div>${nl}<button class="btn oro grande" id="d2r"><b>${rev[1-yo]?'¡ACEPTAR REVANCHA!':'REVANCHA'}</b></button><button class="btn claro" id="d2f">Salir</button>`,true);
   $('#d2r').onclick=()=>{if(rev[yo])return;rev[yo]=true;SON('toca');$('#d2r').disabled=true;$('#d2r b').textContent='Esperando…';manda({t:'rev'});ambos()};$('#d2f').onclick=()=>{corta(true);ir('inicio')}}
  return{menu,invitado,cuenta,marcador,final,corta,get yo(){return yo},get activo(){return yo>=0},
   tacha(k,v){manda({t:'x',k,v,q:yo})},
