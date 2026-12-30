@@ -1,6 +1,6 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='3',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let G={son:1,vib:1,auto:1,tut:0,niv:{},dia:{},racha:0,ult:'',curso:null,skin:'lucas'};
+const VER='4',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},racha:0,ult:'',curso:null,skin:'lucas'};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
 const vib=p=>{if(G.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
@@ -102,8 +102,8 @@ function coloca(k){const dos=P.tipo==='2';P.e[k]='L';hist=hist.filter(h=>h[0]!==
   im.animate([{transform:'scale(1.35,.62)'},{transform:'scale(.86,1.2) translateY(-10%)'},{transform:'scale(1.08,.93)'},{transform:'none'}],{duration:480,easing:'ease-out'});
   FX.humo(x,b-tam*.12,tam);FX.onda(x,y,tam*1.7,'#fff');FX.chispas(x,y,tam*.8,[c,'#fff'],14);SON('pon',n-1);vib(25);
   const g=$$('.losa')[P.reg[k]];g.animate([{transform:'none'},{transform:'translateY(1%) scale(.97)'},{transform:'scale(1.03)'},{transform:'none'}],{duration:420});destello(g);
-  if(G.auto||dos){const R=k/P.n|0,Q=k%P.n;P.e.forEach((v,j)=>{if(v==='.'&&Motor.ve(P.n,P.reg,k,j)){P.e[j]='a';dibuja(j,60*Math.max(Math.abs((j/P.n|0)-R),Math.abs(j%P.n-Q)))}})}
-  if(fin)gana();else if(dos)coach(P.q[k]===D2.yo?'celebrando':'serio',1300);else{salva();if(n===1||n===P.n-1||Math.random()<.35){coach('celebrando',1300);dice(n===P.n-1?'¡Solo falta uno!':['¡Aterrizaje perfecto!','¡Ahí, clavado!','¡Bien visto!','¡Ese era su sitio!'][n%4])}else dice('Quedan '+(P.n-n)+' por aparcar.')}},335)}
+  if(G.tacha||dos){const R=k/P.n|0,Q=k%P.n;P.e.forEach((v,j)=>{if(v==='.'&&Motor.ve(P.n,P.reg,k,j)){P.e[j]='a';dibuja(j,60*Math.max(Math.abs((j/P.n|0)-R),Math.abs(j%P.n-Q)))}})}
+  if(fin)gana();else if(dos)coach(P.q[k]===D2.yo?'celebrando':'serio',1300);else{salva();if(n===P.n-1||(n===1?G.tacha||P.tipo!=='n'||P.i>2:Math.random()<.35)){coach('celebrando',1300);dice(n===P.n-1?'¡Solo falta uno!':['¡Aterrizaje perfecto!','¡Ahí, clavado!','¡Bien visto!','¡Ese era su sitio!'][n%4])}else if(!G.tacha&&P.tipo==='n'&&P.i<3)dice('Ahora tacha su fila, su columna, su color y lo que tiene pegado.');else dice('Quedan '+(P.n-n)+' por aparcar.')}},335)}
 /* casilla que ya está vigilada por otro Lucas: se avisa y no gasta batería */
 function choca(k){const q=puestos().filter(l=>Motor.ve(P.n,P.reg,l,k));SON('no');vib(30);celdas[k].animate([{translate:'0'},{translate:'-6px'},{translate:'6px'},{translate:'0'}],{duration:200});
  q.forEach(l=>{const i=celdas[l].querySelector('img');i&&i.animate([{transform:'none'},{transform:'translateY(-24%)'},{transform:'none'}],{duration:320,easing:'ease-out'})});dice(q.length?'Ahí no puede ser: ya vigila ese '+S.personaje+'. Este no cuenta como fallo.':'Ahí ya hemos probado y no era.')}
@@ -133,7 +133,7 @@ T.addEventListener('keydown',e=>{if(oc)return;const k=celdas.indexOf(document.ac
 const UN=u=>['la fila '+(u.i+1),'la columna '+(u.i+1),'este color'][u.t],linea=(e,l)=>(e?'las columnas ':'las filas ')+l.map(x=>x+1).join(', ').replace(/, (\d+)$/,' y $1');
 function calcula(){const mal=P.e.findIndex((v,k)=>v==='x'&&P.sol.has(k));if(mal>=0)return{pon:null,quita:[],zona:[mal],mal,txt:'Esa casilla marcada no debería estar tachada. Yo la quitaría.'};
  const ps=new Set(puestos()),cand=P.e.map((v,k)=>v==='.'&&![...ps].some(l=>Motor.ve(P.n,P.reg,l,k))),d=Motor.deduce(P.n,P.reg,cand,ps,U);if(!d)return null;
- d.txt=d.tipo===1?`En ${UN(d.u)} solo queda un sitio libre. ¡Ahí va un ${S.personaje}!`:d.tipo===2?`En ${UN(d.u)} el ${S.personaje} irá en una casilla con borde blanco. Vaya en la que vaya, las oscuras quedan tapadas: táchalas.`:
+ d.txt=d.tipo===1?`En ${UN(d.u)} solo queda un sitio libre. ${d.zona.some(k=>k!==d.pon&&P.e[k]==='.')?'Las demás casillas las tapa otro '+S.personaje+'.':'¡Ahí va un '+S.personaje+'!'}`:d.tipo===2?`En ${UN(d.u)} el ${S.personaje} irá en una casilla con borde blanco. Vaya en la que vaya, las oscuras quedan tapadas: táchalas.`:
   d.tipo===3?`Estos ${d.k} colores solo caben en ${linea(d.eje,d.lineas)}. Nadie más puede ir ahí: tacha las oscuras.`:`En ${linea(d.eje,d.lineas)} solo caben estos ${d.k} colores. Fuera de ahí no pueden ir: tacha las oscuras.`;return d}
 $('#bPista').onclick=()=>{if(oc)return;if(pistaAct){celdas[pistaAct.zona[0]].animate([{scale:1},{scale:1.15},{scale:1}],{duration:300});return}
  if(P.p<=0){SON('no');dice('Ya no me quedan pistas en este nivel. ¡Tú puedes!');return}const d=calcula();if(!d)return;P.p--;P.ay++;$('#nPistas').textContent=P.p;SON('pista');pistaAct=d;coach('serio');
@@ -183,7 +183,7 @@ function como(primera,dos,vuelve){G.tut=1;guarda();const n=S.personaje;
  <button class="btn oro grande" id="cOk"><b>${primera?'¡VAMOS!':'ENTENDIDO'}</b></button>`,!!vuelve);
  $$('.pest button').forEach((b,i)=>b.onclick=()=>{SON('toca');como(primera,!!i,vuelve)});$('#cOk').onclick=()=>{SON('toca');vuelve?vuelve():cierra()}}
 function ajustes(){const s=(k,t,d)=>`<button class="sw" role="switch" aria-checked="${!!G[k]}" data-k="${k}"><span>${t}<small>${d}</small></span><i></i></button>`;
- abre(`<h2>Ajustes</h2><button class="sw" id="aSk"><span>Skins<small>Personaje y estilo del juego</small></span><em>${S.nombre} ›</em></button>${s('son','Sonido','Efectos del juego')}${s('vib','Vibración','Solo en móviles que la tengan')}${s('auto','Tachar solo','Al aparcar se tachan las casillas que tapa')}<button class="btn oro" data-c>Listo</button>`);
+ abre(`<h2>Ajustes</h2><button class="sw" id="aSk"><span>Skins<small>Personaje y estilo del juego</small></span><em>${S.nombre} ›</em></button>${s('son','Sonido','Efectos del juego')}${s('vib','Vibración','Solo en móviles que la tengan')}${s('tacha','Tachar solo','Al aparcar se tachan las casillas que tapa')}<button class="btn oro" data-c>Listo</button>`);
  $('#aSk').onclick=()=>{SON('toca');skins()};$$('.sw[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G[k]=G[k]?0:1;b.setAttribute('aria-checked',!!G[k]);guarda();SON('toca');if(k==='vib')vib(40)})}
 let inst;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
 async function instalar(){if(inst){inst.prompt();await inst.userChoice;inst=null;return}const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
