@@ -147,3 +147,4 @@ aside{width:100%;max-width:520px;flex:none;display:flex;flex-direction:column;ga
 .pest{display:flex;gap:8px}.pest button{flex:1;padding:9px;border-radius:12px;border:2.500px solid #ffffff3d;font:800 16px var(--titulos)}.pest [aria-selected=true]{border-color:#2df08c;background:#2df08c2e}
 @media (max-width:360px){.menu .azul b{font-size:16px}}
 .ptsr{width:92px;flex:none;display:flex;justify-content:center;gap:10px;font:800 32px var(--titulos);color:#2df08c}.ptsr .neg{color:#ff6b7a}
+a.btn{display:block;text-decoration:none;text-align:center}

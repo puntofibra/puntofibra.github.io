@@ -1,6 +1,6 @@
 /* LUCASDOKU · service worker: página siempre fresca, imágenes en caché */
-const C = 'lucasdoku-v4';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css?v=4','skins.js?v=4','skins/lucas/skin.css?v=4','motor.js?v=4','niveles.js?v=4','fx.js?v=4','juego.js?v=4','dobles.js?v=4','qrcode.min.js','manifest.json','icon192.png','fuentes/oxanium.woff2','fuentes/nunito.woff2',...['quieto','saltando','celebrando','golpeado','serio'].flatMap(n=>['skins/lucas/'+n+'.webp','skins/lucas/'+n+'_p.webp'])]).catch(() => {}))); });
+const C = 'lucasdoku-v5';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css?v=5','skins.js?v=5','skins/lucas/skin.css?v=5','motor.js?v=5','niveles.js?v=5','fx.js?v=5','juego.js?v=5','dobles.js?v=5','qrcode.min.js','manifest.json','icon192.png','fuentes/oxanium.woff2','fuentes/nunito.woff2',...['quieto','saltando','celebrando','golpeado','serio'].flatMap(n=>['skins/lucas/'+n+'.webp','skins/lucas/'+n+'_p.webp'])]).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('lucasdoku-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

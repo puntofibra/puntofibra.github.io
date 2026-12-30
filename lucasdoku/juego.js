@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='4',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='5',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},racha:0,ult:'',curso:null,skin:'lucas'};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
@@ -185,9 +185,21 @@ function como(primera,dos,vuelve){G.tut=1;guarda();const n=S.personaje;
 function ajustes(){const s=(k,t,d)=>`<button class="sw" role="switch" aria-checked="${!!G[k]}" data-k="${k}"><span>${t}<small>${d}</small></span><i></i></button>`;
  abre(`<h2>Ajustes</h2><button class="sw" id="aSk"><span>Skins<small>Personaje y estilo del juego</small></span><em>${S.nombre} ›</em></button>${s('son','Sonido','Efectos del juego')}${s('vib','Vibración','Solo en móviles que la tengan')}${s('tacha','Tachar solo','Al aparcar se tachan las casillas que tapa')}<button class="btn oro" data-c>Listo</button>`);
  $('#aSk').onclick=()=>{SON('toca');skins()};$$('.sw[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;G[k]=G[k]?0:1;b.setAttribute('aria-checked',!!G[k]);guarda();SON('toca');if(k==='vib')vib(40)})}
-let inst;addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e});
-async function instalar(){if(inst){inst.prompt();await inst.userChoice;inst=null;return}const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- abre('<h2>Instalar</h2>'+(matchMedia('(display-mode:standalone)').matches?'<p>Ya lo tienes instalado.</p>':ios?'<p>1. Abre el juego en Safari.<br>2. Pulsa el botón Compartir.<br>3. Elige «Añadir a pantalla de inicio».</p>':'<p>Abre el menú de tu navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>')+'<button class="btn oro" data-c>Entendido</button>')}
+/* instalar: el aviso de Chrome se recoge en index.html (window.avisoInst) y puede tardar unos 30 s en llegar la primera vez */
+const puesta=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+async function lanzaInst(){const e=window.avisoInst;window.avisoInst=null;cierra();try{await e.prompt();await e.userChoice}catch(x){}}
+addEventListener('appinstalled',()=>{window.avisoInst=null;SON('gana');abre('<h2>¡Instalado!</h2><p>Ya tienes LUCASDOKU con tus aplicaciones.</p><button class="btn oro" data-c>Genial</button>')});
+async function instalar(){if(puesta())return abre('<h2>Instalar</h2><p>Ya lo tienes instalado: lo estás usando.</p><button class="btn oro" data-c>Entendido</button>');
+ if(window.avisoInst)return lanzaInst();
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),fin=(t,b='')=>abre(`<h2>Instalar</h2>${t}${b}<button class="btn ${b?'claro':'oro'}" data-c>Entendido</button>`),mano='<p>Abre el menú ⋮ de tu navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>';
+ if(ios)return fin('<p>1. Abre el juego en Safari.<br>2. Pulsa el botón Compartir.<br>3. Elige «Añadir a pantalla de inicio».</p>');
+ if(/Android/.test(ua)&&/; wv\)|FBAN|FBAV|Instagram|Line\//.test(ua))return fin('<p>Estás dentro de otra aplicación y desde aquí no se puede instalar.</p>',`<a class="btn oro grande" href="intent://puntofibra.github.io/lucasdoku/#Intent;scheme=https;package=com.android.chrome;end"><b>ABRIR EN CHROME</b></a>`);
+ if(!('onbeforeinstallprompt'in window))return fin(mano);
+ try{if((await navigator.getInstalledRelatedApps()).length)return fin('<p>Ya lo tienes instalado. Búscalo entre tus aplicaciones: se llama «Lucasdoku».</p>')}catch(x){}
+ abre('<h2>Instalar</h2><div id="iE"><div class="rueda"></div><p>Preparando la instalación. La primera vez Chrome tarda hasta medio minuto. No cierres esta ventana.</p></div><button class="btn claro" data-c>Ahora no</button>');
+ for(let n=0;n<90;n++){await espera(500);const e=$('#iE');if(!e||$('#panel').hidden)return;
+  if(window.avisoInst){SON('pista');e.innerHTML='<p>¡Listo!</p><button class="btn oro grande" id="iB" style="width:100%"><b>INSTALAR</b></button>';$('#iB').onclick=()=>window.avisoInst?lanzaInst():instalar();return}}
+ const e=$('#iE');if(e)e.innerHTML='<p>Chrome no ha ofrecido la instalación. Puede que ya lo tengas instalado: míralo entre tus aplicaciones.</p>'+mano}
 function compartir(t){t=(typeof t==='string'?t:'¿Eres capaz de aparcar a todos los Lucas? Juega a LUCASDOKU:')+' '+URLJ;if(navigator.share)navigator.share({text:t}).catch(()=>{});else open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')}
 $$('[data-a]').forEach(b=>b.onclick=()=>{SON('toca');({instalar,compartir,ajustes})[b.dataset.a]()});
 $$('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
