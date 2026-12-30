@@ -29,7 +29,7 @@ const FX=(()=>{
   onda(X,Y,r,col){mete({x:X,y:Y,vx:0,vy:0,v:.5,m:.5,r,col,t:'o'})},
   chispas(X,Y,k,cols,n=16){for(let i=0;i<n*suave;i++){const a=az(0,6.283),v=az(2,6)*k;mete({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,fr:3.5,g:k*7,v:az(.35,.7),m:.6,r:Math.max(2,k*.06),col:cols[i%cols.length],t:'l'})}},
   confeti(X,Y,n,cols,f=1){for(let i=0;i<n*suave;i++){const a=az(-2.6,-.55),v=az(350,1050)*f;mete({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,fr:1.1,g:900,v:az(1.4,2.8),m:.6,r:az(4,8),an:az(0,6),va:az(-7,7),col:cols[i%cols.length],t:'p'})}},
-  fuegoCol(c){if(c)F=c}
+  fuegoCol(c){if(c)F=c},para(){E=[];P=[]}
  }})();
 const SON=(()=>{let a,sal;const ESC=[0,2,4,7,9,12,14,16,19,21,24];
  function ctx(){if(!a){a=new(window.AudioContext||window.webkitAudioContext)();sal=a.createGain();sal.gain.value=.5;const k=a.createDynamicsCompressor();sal.connect(k);k.connect(a.destination)}if(a.state==='suspended')a.resume();return a}

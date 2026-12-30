@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#0b4a52"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lucasdoku">
 <meta property="og:type" content="website"><meta property="og:url" content="https://puntofibra.github.io/lucasdoku/"><meta property="og:title" content="FuturMovil presenta LUCASDOKU"><meta property="og:description" content="Aparca a cada Lucas en su sitio. ¡Pura lógica, sin adivinar!"><meta property="og:image" content="https://puntofibra.github.io/lucasdoku/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
-<link rel="stylesheet" href="estilo.css?v=1"><link rel="stylesheet" id="piel" href="skins/lucas/skin.css?v=1"></head><body>
+<link rel="stylesheet" href="estilo.css?v=2"><link rel="stylesheet" id="piel" href="skins/lucas/skin.css?v=2"></head><body>
 <div id="fondo" aria-hidden="true"></div>
 
 <main id="inicio" class="pant">
  <div class="hero"><h1 id="logo" aria-label="LUCASDOKU"></h1><img id="heroe" alt="" draggable="false"></div>
  <div class="menu">
   <button class="btn oro grande" id="bJugar"><b>JUGAR</b><small id="tJugar"></small></button>
-  <button class="btn azul" id="bDiario"><b>Reto del día</b><small id="tDiario"></small></button>
+  <div class="fila"><button class="btn azul" id="bDiario"><b>Reto del día</b><small id="tDiario"></small></button><button class="btn azul" id="bDobles"><b>A dobles</b><small>Reta a alguien por QR</small></button></div>
   <div class="fila"><button class="btn claro" id="bNiveles">Niveles</button><button class="btn claro" id="bComo">Cómo se juega</button></div>
   <div class="fila"><button class="btn claro" data-a="instalar">Instalar</button><button class="btn claro" data-a="compartir">Compartir</button><button class="btn claro" data-a="ajustes">Ajustes</button></div>
   <p class="pie">Un juego de FuturMovil</p>
@@ -26,12 +26,13 @@
 </main>
 
 <main id="juego" class="pant" hidden>
- <header><button class="red" id="bAtras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><div class="tit"><h2 id="nivTit"></h2><span id="reloj">0:00</span></div><div id="vidas" role="img"></div></header>
+ <header><button class="red" id="bAtras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><div class="tit"><h2 id="nivTit"></h2><span id="reloj">0:00</span></div><div id="vidas" role="img"></div><div id="marcador" hidden></div></header>
  <div id="zonaTab"><div id="tab"><div id="losas" aria-hidden="true"></div><div id="celdas" role="grid" aria-label="Tablero"></div></div></div>
  <aside><div class="ayuda"><img id="coach" alt="" draggable="false"><div id="bocadillo" aria-live="polite"><p id="frase"></p><button id="bAplica" class="btn oro mini" hidden>Hazlo por mí</button></div></div>
+ <div class="fila caras" hidden><button class="btn claro" data-cara="celebrando" aria-label="Celebrar"></button><button class="btn claro" data-cara="serio" aria-label="Cara seria"></button><button class="btn claro" data-cara="golpeado" aria-label="Quejarse"></button></div>
  <div class="fila herr"><button class="btn claro" id="bDeshacer">Deshacer</button><button class="btn oro" id="bPista">Pista <i id="nPistas">3</i></button><button class="btn claro" id="bReinicia">Reiniciar</button></div></aside>
 </main>
 
 <div id="velo" hidden></div><section id="panel" role="dialog" aria-modal="true" hidden></section>
 <div id="telon" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
-<script src="skins.js?v=1"></script><script src="motor.js?v=1"></script><script src="niveles.js?v=1"></script><script src="fx.js?v=1"></script><script src="juego.js?v=1"></script></body></html>
+<script src="skins.js?v=2"></script><script src="motor.js?v=2"></script><script src="niveles.js?v=2"></script><script src="fx.js?v=2"></script><script src="qrcode.min.js"></script><script src="juego.js?v=2"></script><script src="dobles.js?v=2"></script></body></html>

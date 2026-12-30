@@ -125,3 +125,25 @@ aside{width:100%;max-width:520px;flex:none;display:flex;flex-direction:column;ga
 @media (max-height:660px) and (max-aspect-ratio:1/1){.ayuda{min-height:80px}#coach{height:78px;width:72px}.menu{gap:11px}#bocadillo{font-size:14.5px}}
 @media (max-height:480px) and (min-aspect-ratio:1/1){#coach{display:none}.menu{gap:9px}.btn{min-height:38px;padding-block:8px}.btn.grande b{font-size:24px}#bocadillo::before{display:none}}
 @media (prefers-reduced-motion:reduce){#fondo svg,.circ .pulso,#heroe,#coach,.btn.grande::after,.niv.act{animation:none}.tiembla{animation:none}}
+
+/* a dobles: lo tuyo oscuro, lo del rival blanco */
+#marcador{display:flex;gap:8px;flex:1;min-width:0}
+.jug{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px;border-radius:13px;border:3px solid #2df08c;background:#0b1c20;color:#fff}
+.jug.riv{background:#fff;color:#0b1c20;border-color:#9fb2b5}.jug span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.jug b{font:800 27px/1.2 var(--titulos);font-variant-numeric:tabular-nums}
+.cel .x.riv{stroke:#fff;opacity:.95}
+.cel.mio::before,.cel.suyo::before{opacity:1;background:#0b1c20;box-shadow:inset 0 0 0 max(2px,.09em) #2df08c}.cel.suyo::before{background:#fff;box-shadow:inset 0 0 0 2px #9fb2b5}
+.vuela{position:fixed;left:0;top:0;z-index:60;font:800 40px var(--titulos);color:#2df08c;-webkit-text-stroke:7px #0b1c20;paint-order:stroke fill;pointer-events:none}.vuela.neg{color:#ff5b6b}
+.cuenta{position:fixed;inset:0;z-index:60;display:grid;place-items:center;font:800 min(40vw,190px) var(--titulos);color:#fff;-webkit-text-stroke:18px #0b1c20;paint-order:stroke fill;pointer-events:none}
+.cara2{position:fixed;height:104px;z-index:61;pointer-events:none;transform-origin:50% 0;filter:drop-shadow(0 5px 5px #0008)}
+.caras .btn{padding:3px}.caras img{height:50px;display:block;margin:auto}
+.campo{text-align:left;font-size:15px}.campo input,.unir input{display:block;width:100%;font:800 19px Nunito;padding:11px 13px;border-radius:13px;border:2.500px solid #9fb2b5;background:#fff;color:#0b1c20;user-select:text;-webkit-user-select:text;min-width:0}.campo input{margin-top:4px}
+.campo input:focus,.unir input:focus{outline:3px solid #2df08c}
+.unir{display:flex;gap:10px}.unir input{flex:1;text-transform:uppercase;letter-spacing:.16em}.unir input::placeholder{letter-spacing:0;text-transform:none}.unir .btn{flex:1}
+.tams{display:flex;gap:8px}.tams button{flex:1;padding:9px 4px;border-radius:13px;border:2.500px solid #ffffff3d;font:800 16px var(--titulos)}.tams small{display:block;font:700 13px Nunito;opacity:.85}.tams [aria-checked=true]{border-color:#2df08c;background:#2df08c2e}
+.qr{background:#fff;padding:13px;border-radius:16px;margin:auto;line-height:0}.qr img{width:min(56vw,30vh,230px);image-rendering:pixelated}
+.cod{font:800 40px/1 var(--titulos);letter-spacing:.24em;padding-left:.24em;color:#2df08c}
+.rueda{width:54px;height:54px;margin:8px auto;border-radius:50%;border:6px solid #ffffff2e;border-top-color:#2df08c;animation:gira .9s linear infinite}
+.duelo{display:flex;gap:10px}.duelo span{flex:1;min-width:0;border-radius:15px;padding:9px;border:2.500px solid #ffffff2e;overflow:hidden;text-overflow:ellipsis}.duelo .va{border-color:#2df08c;background:#2df08c24}.duelo b{display:block;font:800 46px/1.1 var(--titulos)}
+.pest{display:flex;gap:8px}.pest button{flex:1;padding:9px;border-radius:12px;border:2.500px solid #ffffff3d;font:800 16px var(--titulos)}.pest [aria-selected=true]{border-color:#2df08c;background:#2df08c2e}
+@media (max-width:360px){.menu .azul b{font-size:16px}}
+.ptsr{width:92px;flex:none;display:flex;justify-content:center;gap:10px;font:800 32px var(--titulos);color:#2df08c}.ptsr .neg{color:#ff6b7a}
