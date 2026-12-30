@@ -1,0 +1,24 @@
+/* Skin «Lucas futurista»: metal plateado, pantallas oscuras y LED verdes, como su armadura */
+:root{--led:#2df08c;--metal:linear-gradient(180deg,#fbfefd,#d3dedf 46%,#a9babd);--pantalla:#062328;--titulos:Oxanium,Nunito,sans-serif}
+#fondo{background:radial-gradient(110% 75% at 50% 22%,color-mix(in srgb,var(--f1),#0a1a1e 25%),color-mix(in srgb,var(--f1),#050d11 86%))}
+.btn{border:2.500px solid #0b1c20;border-radius:14px;background:var(--metal);box-shadow:inset 0 2px 0 #fff,0 5px 0 #6b7e82,0 5px 0 2.500px #0b1c20,0 13px 18px #0006}
+.btn:active{box-shadow:inset 0 2px 0 #fff,0 0 0 #6b7e82,0 0 0 0 #0b1c20,0 3px 6px #0006}
+.btn.oro{background:linear-gradient(180deg,#8dffc1,#2fe586 48%,#14b863);box-shadow:inset 0 2px 0 #dfffee,0 5px 0 #0a7440,0 5px 0 2.500px #0b1c20,0 13px 18px #0006}
+.btn.azul{background:linear-gradient(180deg,#1d5159,#0c333a);color:#d9fff0;box-shadow:inset 0 2px 0 #4b8a90,inset 0 0 0 2px var(--led),0 5px 0 #05191d,0 5px 0 2.500px #0b1c20,0 13px 18px #0006}
+.red{background:var(--metal);border:2.500px solid #0b1c20}.red svg{stroke:#0b1c20}
+/* tornillos en los botones grandes */
+.btn.grande::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0a7440 2.600px,transparent 3.200px) 0 0/100% 100%;background-repeat:no-repeat;background-image:radial-gradient(circle at 13px 13px,#0a7440 3px,transparent 3.600px),radial-gradient(circle at calc(100% - 13px) 13px,#0a7440 3px,transparent 3.600px),radial-gradient(circle at 13px calc(100% - 13px),#0a7440 3px,transparent 3.600px),radial-gradient(circle at calc(100% - 13px) calc(100% - 13px),#0a7440 3px,transparent 3.600px)}
+#tab::before{content:"";position:absolute;inset:-9px;border-radius:20px;background:#07181c;border:3px solid #9fb2b5;box-shadow:0 0 0 2.500px #0b1c20,inset 0 0 0 2px #0b1c20,0 14px 26px #0007}
+#tab::after{content:"";position:absolute;left:30%;right:30%;top:-9.500px;height:4px;border-radius:2px;background:var(--led);animation:led 2.2s ease-in-out infinite alternate}@keyframes led{to{opacity:.35}}
+.losa .sombra{display:none}.losa .canto path{fill:color-mix(in srgb,var(--c),#04161a 52%)}
+.losa .cara path{fill:color-mix(in srgb,var(--c),#0a2025 9%)}
+.losa .hueco path{fill:#fff;fill-opacity:.17;stroke:#04161a;stroke-opacity:.2;stroke-width:2}
+#bocadillo,#panel{background:var(--pantalla);color:#e2fff0;border:2.500px solid var(--led)}
+#bocadillo::before{border:solid var(--led);border-width:0 0 2.500px 2.500px;background:var(--pantalla);left:-12px}
+#panel{box-shadow:0 0 0 7px #a9babd,0 0 0 9.500px #0b1c20,0 26px 50px #000a;border-radius:24px}
+#panel .grandes svg{fill:#17444b}.sw i{background:#2a5259}.herr i{background:#0b1c20;color:var(--led)}
+.niv{background:var(--metal);border:2.500px solid #0b1c20;border-radius:13px}.niv.ya{background:linear-gradient(180deg,#8dffc1,#23cf78)}.niv.no{background:#0004;border-color:#0000}
+.est svg.on{fill:#0b1c20}.mundo{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a),#050d11 72%));border:2px solid #ffffff26}
+#telon{background:var(--led)}#vidas .car{fill:var(--led)}
+#logo span{border:.045em solid #0b1c20;border-radius:.17em;box-shadow:inset 0 .05em 0 #fff8,0 .09em 0 color-mix(in srgb,var(--k),#04161a 52%),0 .09em 0 .045em #0b1c20}
+@media (min-aspect-ratio:1/1) and (min-width:640px){#bocadillo::before{left:50%;border-width:0 2.500px 2.500px 0}}
