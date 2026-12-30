@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='6',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='7',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
@@ -20,16 +20,22 @@ const FONDOS={
  circuitos(){const W=1200,H=1200;let s=7,a='',b='';const r=()=>(s=s*16807%2147483647)/2147483647;
   for(let i=0;i<26;i++){let x=Math.round(r()*30)*40,y=i%2?-10:H+10,v=i%2?1:-1,d=`M${x} ${y}`;for(let k=0;k<4;k++){y+=v*(80+Math.round(r()*4)*40);d+=`L${x} ${y}`;const q=(r()<.5?-1:1)*(1+Math.round(r()*2))*40;x+=q;y+=v*Math.abs(q);d+=`L${x} ${y}`}
    a+=`<path class="pista" d="${d}"/><circle class="nodo" cx="${x}" cy="${y}" r="9"/>`;if(i%3===0)b+=`<path class="pulso" d="${d}" style="animation-duration:${7+r()*7}s;animation-delay:-${r()*12}s"/>`}
-  return`<svg class="circ" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${a}${b}</svg>`}};
-function ponSkin(id){S=SKINS.find(k=>k.id===id&&!k.proxima)||SKINS[0];G.skin=S.id;COL=S.col;CAN=S.can||{};MUNDOS=S.mundos;FX.fuegoCol(S.fuego);
+  return`<svg class="circ" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${a}${b}</svg>`},
+ nubes(){const nube=(x,y,e,o,s)=>`<g class="n" style="animation-duration:${s}s"><path transform="translate(${x} ${y}) scale(${e})" fill="#fff" fill-opacity="${o}" d="M20 60a26 26 0 0 1 6-51 36 36 0 0 1 66-6 28 28 0 0 1 42 20 20 20 0 0 1-4 37z"/></g>`,es=(x,y,r,d)=>`<path class="e" style="animation-delay:-${d}s" transform="translate(${x} ${y}) scale(${r})" fill="#fff6c9" d="M0-10 2.500-2.500 10 0 2.500 2.500 0 10-2.500 2.500-10 0-2.500-2.500z"/>`;
+  return`<svg class="nub" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">${['#ff9fb8','#ffc28f','#ffeb9a','#b4efae','#a8dcff','#cfb4ff'].map((c,i)=>`<circle cx="930" cy="1130" r="${620-i*36}" fill="none" stroke="${c}" stroke-opacity=".34" stroke-width="36"/>`).join('')}${nube(300,150,1.5,.32,26)}${nube(720,300,1.1,.24,34)}${nube(420,560,1.9,.16,40)}${nube(250,960,2.4,.3,30)}${nube(620,1040,2.8,.36,44)}${nube(900,760,1.4,.22,28)}${es(380,90,1.5,0)}${es(830,150,2,.7)}${es(560,430,1.3,1.2)}${es(760,620,1.7,.4)}${es(340,760,1.8,.9)}${es(880,440,1.2,1.5)}</svg>`},
+ placa(){return`<svg class="placa"><defs><pattern id="pl" width="58" height="58" patternUnits="userSpaceOnUse"><circle cx="29" cy="33" r="18" fill="#000" fill-opacity=".2"/><circle cx="29" cy="29" r="18" fill="var(--f1)"/><circle cx="29" cy="29" r="18" fill="#fff" fill-opacity=".09"/><path d="M14 23a17 17 0 0 1 22-9" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.500" stroke-linecap="round"/></pattern></defs><rect width="100%" height="100%" fill="url(#pl)"/></svg>`}};
+const VIDA={bateria:(on)=>`<svg viewBox="0 0 21 36" class="@"><rect x="6" width="9" height="5" rx="2" fill="#fff"/><rect y="3" width="21" height="33" rx="6" fill="#fff"/><rect class="car" x="3.500" y="6.500" width="14" height="26" rx="3.500"/><path fill="${on?'#0a5a35':'none'}" d="M11.800 11 6 21h4l-1 7 6-10h-4z"/></svg>`,
+ corazon:on=>`<svg viewBox="0 0 34 36" class="@"><path d="M17 32C-3 18 3 4 11 5c4 0 6 4 6 4s2-4 6-4c8-1 14 13-6 27z" fill="${on?'#ff4f8f':'#0003'}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>${on?'<path d="M9 11c-2 1-3 4-2 6" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/>':''}</svg>`,
+ bloque:on=>`<svg viewBox="0 0 34 36" class="@"><g fill="${on?'#ffd21f':'#0004'}" stroke="#10202c" stroke-width="2.500"><rect x="5" y="6" width="9" height="9" rx="2"/><rect x="20" y="6" width="9" height="9" rx="2"/><rect x="1.500" y="12" width="31" height="21" rx="3"/></g></svg>`};
+function ponSkin(id){S=SKINS.find(k=>k.id===id&&!k.proxima)||SKINS[0];G.skin=S.id;COL=S.col;CAN=S.can||{};MUNDOS=S.mundos;FX.skin(S);
  const h=`skins/${S.id}/skin.css?v=${VER}`;if($('#piel').getAttribute('href')!==h)$('#piel').href=h;$('#fondo').innerHTML=FONDOS[S.fondo]();
  $('#heroe').src=img('saltando');$('#heroe').alt=S.personaje+' volando';$('#coach').src=img('quieto');for(const p of['quieto','saltando','celebrando','golpeado','serio'])for(const q of[0,1])new Image().src=img(p,q);
  $('#logo').innerHTML=[...'LUCASDOKU'].map((l,i)=>`<span style="--k:${COL[[0,1,3,4,5,6,7,8,1][i]]}">${l}</span>`).join('')}
 const llamas=(el,p,...r)=>CAN[p]?FX.fuego(el,CAN[p],...r):()=>{};
 ponSkin(G.skin);
-function skins(){abre(`<h2>Skins</h2><p>Cambia el personaje y el estilo del juego.</p><div id="pieles">${SKINS.map(k=>k.proxima?'<div class="piel pr"><span>?</span><b>Próximamente</b></div>':`<button class="piel" data-id="${k.id}" aria-pressed="${k.id===S.id}"><img src="skins/${k.id}/celebrando_p.webp" alt=""><b>${k.nombre}</b><span class="gotas">${k.col.slice(0,6).map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${k.id===S.id?'En uso':'Usar'}</span></button>`).join('')}</div><button class="btn oro" data-c>Listo</button>`);
+function skins(){abre(`<h2>Skins</h2><p>Cambia el personaje y el estilo del juego.</p><div id="pieles">${SKINS.map(k=>k.proxima?`<div class="piel pr"><span>?</span>${k.nombre?`<b>${k.nombre}</b><span class="gotas">${k.col.slice(0,6).map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:''}<em>Próximamente</em></div>`:`<button class="piel" data-id="${k.id}" aria-pressed="${k.id===S.id}"><img src="skins/${k.id}/celebrando_p.webp" alt=""><b>${k.nombre}</b><span class="gotas">${k.col.slice(0,6).map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${k.id===S.id?'En uso':'Usar'}</span></button>`).join('')}</div><button class="btn oro" data-c>Listo</button>`);
  $$('.piel[data-id]').forEach(b=>b.onclick=()=>{SON('pista');if(b.dataset.id===S.id){const i=b.querySelector('img');i.animate([{transform:'none'},{transform:'translateY(-18%)'},{transform:'none'}],{duration:340,easing:'ease-out'});return}
-  ponSkin(b.dataset.id);guarda();if(pant==='juego'){if(!oc)salva();losas();P.e.forEach((v,k)=>dibuja(k));tema(P.tipo==='n'?P.i/20|0:1)}else pinta(pant);skins()})}
+  ponSkin(b.dataset.id);guarda();if(pant==='juego'){if(!oc)salva();if(P.tipo!=='2')vidas();losas();P.e.forEach((v,k)=>dibuja(k));tema(P.tipo==='n'?P.i/20|0:1)}else pinta(pant);skins()})}
 function tema(m){const[,a]=MUNDOS[m];document.documentElement.style.setProperty('--f1',a);$('meta[name=theme-color]').content=a}
 
 /* ---------- pantallas ---------- */
@@ -72,8 +78,8 @@ function monta(){const dos=P.tipo==='2',cod=dos?P.cod:P.tipo==='n'?NIVELES[P.i]:
  setTimeout(()=>{if(dos)return D2.cuenta();oc=false;if(!G.tut)como(true)},900+gs.length*60)}
 /* cada color es una sola losa con grosor, en su propia capa para que se mueva fluido */
 function losas(){const N=P.n,r=P.reg,u=100,z=5,R=(x,y,w,h,q=24)=>`M${x+q} ${y}h${w-2*q}a${q} ${q} 0 0 1 ${q} ${q}v${h-2*q}a${q} ${q} 0 0 1-${q} ${q}h-${w-2*q}a${q} ${q} 0 0 1-${q}-${q}v-${h-2*q}a${q} ${q} 0 0 1 ${q}-${q}z`;
- let h='';for(let g=0;g<N;g++){let f='',hu='';for(let k=0;k<N*N;k++)if(r[k]===g){const x=k%N*u,y=(k/N|0)*u,d=k%N<N-1&&r[k+1]===g,b=k+N<N*N&&r[k+N]===g,l=u-2*z;f+=R(x+z,y+z,l,l);if(d)f+=R(x+z,y+z,l+u,l);if(b)f+=R(x+z,y+z,l,l+u);if(d&&b&&r[k+N+1]===g)f+=R(x+u-30,y+u-30,60,60,1);hu+=R(x+13,y+13,74,74,18)}
-  const p=`<path d="${f}"/>`;h+=`<svg class="losa" data-g="${g}" style="--c:${COL[g]}" viewBox="0 0 ${N*u} ${N*u}"><g class="sombra" transform="translate(0 20)">${p}</g><g class="canto" transform="translate(0 10)">${p}</g><g class="cara">${p}</g><g class="hueco"><path d="${hu}"/></g><path class="luz" d="${f}"/></svg>`}
+ let h='';for(let g=0;g<N;g++){let f='',hu='';for(let k=0;k<N*N;k++)if(r[k]===g){const x=k%N*u,y=(k/N|0)*u,d=k%N<N-1&&r[k+1]===g,b=k+N<N*N&&r[k+N]===g,l=u-2*z;f+=R(x+z,y+z,l,l);if(d)f+=R(x+z,y+z,l+u,l);if(b)f+=R(x+z,y+z,l,l+u);if(d&&b&&r[k+N+1]===g)f+=R(x+u-30,y+u-30,60,60,1);hu+=S.hueco==='boton'?`M${x+20} ${y+46}a30 30 0 1 0 60 0a30 30 0 1 0-60 0z`:R(x+13,y+13,74,74,S.hueco==='redondo'?37:18)}
+  const p=`<path d="${f}"/>`;h+=`<svg class="losa" data-g="${g}" style="--c:${COL[g]}" viewBox="0 0 ${N*u} ${N*u}"><g class="sombra" transform="translate(0 20)">${p}</g><g class="canto" transform="translate(0 10)">${p}</g><g class="cara">${p}</g><g class="hsom" transform="translate(0 7)"><path d="${hu}"/></g><g class="hueco"><path d="${hu}"/></g><path class="luz" d="${f}"/></svg>`}
  $('#losas').innerHTML=h;$$('.losa').forEach((e,g)=>{let x=0,y=0,c=0;r.forEach((q,k)=>{if(q===g){x+=k%N+.5;y+=(k/N|0)+.5;c++}});e.style.transformOrigin=`${x/c/N*100}% ${y/c/N*100}%`})}
 const destello=(g,f=.55,ms=600)=>g.querySelector('.luz').animate([{opacity:f},{opacity:0}],{duration:ms});
 function mide(){if(!P)return;const h=innerWidth>=innerHeight&&innerWidth>=640,a=$('#zonaTab');$('#tab').style.width=$('#tab').style.height='10px';
@@ -87,7 +93,7 @@ function dibuja(k,ret=0){const c=celdas[k],v=P.e[k];c.innerHTML=v==='L'?`<img sr
 const centro=k=>{const r=celdas[k].getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.bottom]};
 const puestos=()=>P.e.flatMap((v,k)=>v==='L'?[k]:[]);
 function salva(){if(P.tipo==='2')return;P.m=P.e.join('');const{tipo,i,m,v,p,ay,f,t}=P;G[tipo==='d'?'cursoD':'curso']={tipo,i,m,v,p,ay,f,t};guarda()}
-function vidas(rota){$('#vidas').setAttribute('aria-label',P.v+' baterías de 3');$('#vidas').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 21 36" class="${i<P.v?'':'gast'}" style="${i===P.v&&rota?'':'animation:none'}"><rect x="6" width="9" height="5" rx="2" fill="#fff"/><rect y="3" width="21" height="33" rx="6" fill="#fff"/><rect class="car" x="3.500" y="6.500" width="14" height="26" rx="3.500"/><path fill="${i<P.v?'#0a5a35':'none'}" d="M11.800 11 6 21h4l-1 7 6-10h-4z"/></svg>`).join('')}
+function vidas(rota){$('#vidas').setAttribute('aria-label',P.v+' '+S.vida.varias+' de 3');$('#vidas').innerHTML=[0,1,2].map(i=>VIDA[S.vida.dibujo](i<P.v).replace('class="@"',`class="${i<P.v?'':'gast'}" style="${i===P.v&&rota?'':'animation:none'}"`)).join('')}
 let coachT;function coach(p,ms){const c=$('#coach');c.src=img(p);clearTimeout(coachT);if(p!=='quieto')c.animate([{transform:'none'},{transform:'scale(1.12,.88)'},{transform:'translateY(-12%) scale(.94,1.08)'},{transform:'none'}],{duration:420});if(ms)coachT=setTimeout(()=>c.src=img('quieto'),ms)}
 function dice(t,ap){$('#frase').textContent=t;$('#bAplica').hidden=!ap;$('#bocadillo').animate([{scale:.94},{scale:1}],{duration:220,easing:'cubic-bezier(.2,2,.4,1)'})}
 function limpiaPista(){pistaAct=null;$('#bAplica').hidden=true;celdas.forEach(c=>c.classList.remove('foco','quita'))}
@@ -113,7 +119,7 @@ function fallo(k){P.v--;P.f++;estropea(k)}
 function estropea(k){const dos=P.tipo==='2',mio=!dos||P.q[k]===D2.yo,yoP=P;P.e[k]='L';dibuja(k);const im=celdas[k].firstChild;P.e[k]='m';if(mio)oc=true;celdas[k].style.zIndex=5;im.src=img('golpeado',1);
  SON('baja');im.animate([{transform:`translateY(-${tam*3}px)`,opacity:0},{opacity:1,offset:.3},{transform:'none'}],{duration:240,easing:'ease-in'});
  setTimeout(()=>{if(P!==yoP)return;const[x,y]=centro(k);SON('mal');if(mio)vib([60,40,90]);celdas[k].classList.add('choca');FX.chispas(x,y,tam,['#ff3b4e','#ffd23f','#fff'],26);FX.onda(x,y,tam*1.5,'#ff3b4e');if(mio)$('#tab').classList.add('tiembla');if(!dos)vidas(true);coach(mio?'golpeado':'celebrando',1800);
-  if(!dos)dice(P.v?'¡Ay! Ese no era su sitio. '+(P.v===1?'Me queda una batería.':'Me quedan '+P.v+' baterías.'):'Me he quedado sin baterías…')},240);
+  if(!dos)dice(P.v?'¡Ay! Ese no era su sitio. '+(P.v===1?'Me queda '+S.vida.una+'.':'Me quedan '+P.v+' '+S.vida.varias+'.'):'Me he quedado sin '+S.vida.varias+'…')},240);
  setTimeout(()=>{im.animate([{transform:'none',opacity:1},{transform:`translate(${tam*1.5}px,${tam*4}px) rotate(200deg)`,opacity:0}],{duration:420,easing:'ease-in',fill:'forwards'})},900);
  setTimeout(()=>{if(P!==yoP)return;celdas[k].classList.remove('choca');celdas[k].style.zIndex='';$('#tab').classList.remove('tiembla');dibuja(k);if(dos){if(mio&&P.vivo&&puestos().length<P.n)oc=false}else if(P.v<=0)pierde();else{oc=false;salva()}},1300)}
 
@@ -165,7 +171,7 @@ async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)suelta1();const L=p
  $('#panel .lucas').animate([{transform:'translateY(-70vh)'},{transform:'none',offset:.6},{transform:'scale(1.15,.82)',offset:.72},{transform:'none'}],{duration:800,easing:'ease-in'});
  $$('#panel .grandes .on').forEach((s,i)=>{s.style.animationDelay=.55+i*.28+'s';setTimeout(()=>{if(!s.isConnected)return;SON('estrella',i);const r=s.getBoundingClientRect();FX.chispas(r.left+r.width/2,r.top+r.height/2,34,['#ffc93c','#fff'],14)},750+i*280)});
  const sg=$('#pS');if(sg)sg.onclick=()=>empieza('n',P.i+1);$('#pI').onclick=()=>ir('inicio');if($('#pE'))$('#pE').onclick=()=>ir('inicio').then(()=>C2.acceso('crear'));if($('#pR'))$('#pR').onclick=()=>ir('ranking',()=>C2.cual('reto'));if(n)$('#pO').onclick=repite;$('#pC').onclick=()=>compartir(n?`He superado el nivel ${P.i+1} de LUCASDOKU en ${mmss(P.t)}. ¿Me ganas?`:`Reto del día de LUCASDOKU hecho en ${mmss(P.t)}. ¿Me ganas?`)}
-function pierde(){suelta1();SON('pierde');abre(`<img class="lucas" src="${img('golpeado')}" alt=""><h2>Sin baterías</h2><p>Llevabas ${puestos().length} de ${P.n} aparcados. Siempre hay una casilla que sale por lógica: si dudas, pide pista.</p><button class="btn oro grande" id="pO"><b>OTRA VEZ</b></button><button class="btn claro" id="pI">Inicio</button>`,true);$('#pO').onclick=repite;$('#pI').onclick=()=>ir('inicio')}
+function pierde(){suelta1();SON('pierde');abre(`<img class="lucas" src="${img('golpeado')}" alt=""><h2>Sin ${S.vida.varias}</h2><p>Llevabas ${puestos().length} de ${P.n} aparcados. Siempre hay una casilla que sale por lógica: si dudas, pide pista.</p><button class="btn oro grande" id="pO"><b>OTRA VEZ</b></button><button class="btn claro" id="pI">Inicio</button>`,true);$('#pO').onclick=repite;$('#pI').onclick=()=>ir('inicio')}
 
 /* ---------- paneles ---------- */
 let fijo=false;function abre(h,f){fijo=!!f;if(apagaFuego){apagaFuego();apagaFuego=null}$('#panel').hidden=true;$('#panel').innerHTML=h;void $('#panel').offsetWidth;$('#panel').hidden=$('#velo').hidden=false;$('#panel').scrollTop=0;$$('#panel [data-c]').forEach(b=>b.onclick=()=>{SON('toca');cierra()})}
@@ -177,11 +183,11 @@ function como(primera,dos,vuelve){G.tut=1;guarda();const n=S.personaje;
  ${dos?`<div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Los dos jugáis <b>el mismo tablero a la vez</b>. Las reglas son las mismas que con un jugador.</p></div>
  <div class="regla"><div class="ptsr"><b>+1</b><b class="neg">−1</b></div><p>Quien aparca a un ${n} se lleva <b>un punto</b>. Si fallas, <b>pierdes un punto</b>, y puedes quedarte en negativo.</p></div>
  <div class="regla">${mini([5,5,5,5,5,5,5,5,5],[],[0,4],[2,6])}<p>Ves lo que tacha el otro: <b>lo tuyo en oscuro y lo suyo en blanco</b>. ¡Ojo, puede tachar mal para despistarte!</p></div>
- <p>Uno pulsa <b>A dobles › Crear partida</b> y el otro escanea el QR. Al llenar el tablero gana quien tenga más puntos. No hay pistas ni baterías.</p>`:
+ <p>Uno pulsa <b>A dobles › Crear partida</b> y el otro escanea el QR. Al llenar el tablero gana quien tenga más puntos. No hay pistas ni ${S.vida.varias}.</p>`:
  `<div class="regla">${mini([5,5,5,5,5,5,5,5,5],[1],[0,2,4,7])}<p>Un solo ${n} en cada <b>fila</b> y en cada <b>columna</b>.</p></div>
  <div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Un solo ${n} en cada <b>color</b>.</p></div>
  <div class="regla">${mini([2,2,2,2,2,2,2,2,2],[4],[0,1,2,3,5,6,7,8])}<p>No se pueden <b>tocar</b>, ni en diagonal.</p></div>
- <p><b>Un toque</b>: tachar. Arrastra para tachar varias.<br><b>Dos toques</b> o mantener pulsado: aparcar a ${n}.</p><p>Tienes 3 baterías: cada fallo gasta una. Sin fallos ni pistas, 3 estrellas.</p>`}
+ <p><b>Un toque</b>: tachar. Arrastra para tachar varias.<br><b>Dos toques</b> o mantener pulsado: aparcar a ${n}.</p><p>Tienes 3 ${S.vida.varias}: cada fallo gasta ${S.vida.gasta}. Sin fallos ni pistas, 3 estrellas.</p>`}
  <button class="btn oro grande" id="cOk"><b>${primera?'¡VAMOS!':'ENTENDIDO'}</b></button>`,!!vuelve);
  $$('.pest button').forEach((b,i)=>b.onclick=()=>{SON('toca');como(primera,!!i,vuelve)});$('#cOk').onclick=()=>{SON('toca');vuelve?vuelve():cierra()}}
 function ajustes(){const s=(k,t,d)=>`<button class="sw" role="switch" aria-checked="${!!G[k]}" data-k="${k}"><span>${t}<small>${d}</small></span><i></i></button>`;
