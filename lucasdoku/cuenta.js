@@ -4,8 +4,9 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C2=(()=>{
  async function llama(accion,d={},ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json()}catch(e){throw new Error('No hay conexión. Inténtalo otra vez.')}finally{clearTimeout(t)}if(!r.ok)throw new Error(r.error||'Algo ha fallado');return r}
  /* ---------- progreso ---------- */
- const paquete=()=>({n:G.niv,d:G.dia,b:G.dob});
- function funde(q){for(const k in q.n||{}){const a=G.niv[k],b=q.n[k];G.niv[k]=a?[Math.max(a[0],b[0]),Math.min(a[1],b[1])]:b}for(const k in q.d||{})G.dia[k]=q.d[k];G.dob=G.dob.map((v,i)=>Math.max(v,(q.b||[])[i]||0));guarda()}
+ const paquete=()=>({n:G.niv,d:G.dia,b:G.dob,s:[G.skin,G.skinT]});
+ function funde(q){for(const k in q.n||{}){const a=G.niv[k],b=q.n[k];G.niv[k]=a?[Math.max(a[0],b[0]),Math.min(a[1],b[1])]:b}for(const k in q.d||{})G.dia[k]=q.d[k];G.dob=G.dob.map((v,i)=>Math.max(v,(q.b||[])[i]||0));
+  /* la skin elegida más tarde manda, sea en el dispositivo que sea; a mitad de partida se espera */if(Array.isArray(q.s)&&q.s[1]>(G.skinT||0)){G.skin=q.s[0];G.skinT=q.s[1];if(pant!=='juego'&&G.skin!==S.id&&hayS(G.skin)){ponSkin(G.skin);tema(0)}}guarda()}
  let subiendo=false,otra=false;
  async function sube(){if(!G.ses)return;if(subiendo){otra=true;return}subiendo=true;const s=G.ses;try{const r=await llama('sync',{ses:s,prog:paquete()});if(G.ses===s){funde(r.prog);G.user=r.nombre;G.log=logrados();guarda();chapa()}}catch(e){if(e.message==='SESION'&&G.ses===s){G.ses='';guarda();chapa()}}subiendo=false;if(otra){otra=false;sube()}}
  async function dentro(r){G.ses=r.ses;G.user=r.nombre;G.nom=G.nom||r.nombre.slice(0,12);funde(r.prog);G.log=logrados();guarda();SON('gana');FX.confeti(innerWidth/2,innerHeight*.6,70,COL);pinta(pant);perfil();sube()}

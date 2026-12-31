@@ -1,0 +1,25 @@
+/* Skin «Osito Squishy»: fresas con nata, mantel de cuadros y espuma blandita. Es la única clara: texto oscuro */
+@font-face{font-family:Baloo;src:url(../../fuentes/baloo2.woff2);font-weight:400 800;font-display:swap}
+:root{--led:#ff5d73;--pantalla:#fffaf0;--titulos:Baloo,Nunito,sans-serif;--tinta:#5a1f3d;--chapa:#fffaf0;--fila:#fffaf0d9;--hecho:#d9f3e6;--err:#c21f3f;--marca:#c21f3f;--velo:#5a1f3d99}
+body{color:#5a1f3d;background:#ffe3e6}button:focus-visible{outline-color:#5a1f3d}
+#fondo{background:linear-gradient(180deg,#fff6ea,color-mix(in srgb,var(--f1),#fff 30%))}
+.btn b,.btn.mini{line-height:1.25}
+.btn{border-radius:24px;background:#fffaf0;color:#5a1f3d;border:3px solid #5a1f3d;box-shadow:inset 0 -6px 8px #f3cfc4,inset 0 4px 5px #fff,0 5px 0 #5a1f3d;transition:transform .16s cubic-bezier(.3,2,.5,1),box-shadow .1s,border-radius .16s}
+.btn:active{transform:translateY(4px) scale(1.04,.86);border-radius:30px;box-shadow:inset 0 5px 9px #e9b9ae,0 1px 0 #5a1f3d}
+.btn.oro{background:#ff7385;color:#fff;text-shadow:0 2px 0 #b3273f;box-shadow:inset 0 -7px 9px #e04a62,inset 0 5px 6px #ffb3bd,0 5px 0 #5a1f3d}
+.btn.azul{background:#5fcdbb;color:#0f4a43;box-shadow:inset 0 -7px 9px #3fae9c,inset 0 5px 6px #b5f0e4,0 5px 0 #5a1f3d}
+.red{border-radius:50%;background:#fffaf0;border:3px solid #5a1f3d}.red svg{stroke:#5a1f3d}
+#tab::before{content:"";position:absolute;inset:-11px;border-radius:32px;background:#fffaf0;border:4px solid #5a1f3d;box-shadow:inset 0 -8px 10px #f3cfc4,0 8px 0 #5a1f3d33}
+.losa .sombra{display:none}.losa .canto path{fill:color-mix(in srgb,var(--c),#5a1f3d 34%)}.losa .hsom{display:block}.losa .hsom path{fill:#fff;fill-opacity:.55}.losa .hsom{transform:translate(0,4px)}
+.losa .hueco path{fill:color-mix(in srgb,var(--c),#5a1f3d 10%);fill-opacity:1}
+.cel .x{stroke:#5a1f3d;opacity:.75}.cel .x.auto{opacity:.4}
+#bocadillo,#panel{background:#fffaf0;color:#5a1f3d;border:3px solid #5a1f3d}#bocadillo{border-radius:24px}#bocadillo::before{border:solid #5a1f3d;border-width:0 0 3px 3px;background:#fffaf0;left:-13px}
+#panel{border-width:4px;border-radius:36px;box-shadow:inset 0 0 0 6px #ffc9cf,0 8px 0 #5a1f3d}
+#panel .grandes svg{fill:#f0dccd}.sw i{background:#dcbfb8}.sw[aria-checked=true] i{background:#35ad98}.herr i{background:#fff;color:#b3273f;text-shadow:none}
+.niv{border-radius:42%;background:#fffaf0;border:2.500px solid #5a1f3d;box-shadow:inset 0 -5px 6px #f3cfc4,0 3px 0 #5a1f3d}.niv.ya{background:#ff8e9c;box-shadow:inset 0 -5px 6px #e86178,0 3px 0 #5a1f3d;color:#4a1430}.niv.no{background:#ffffff80;border-color:#5a1f3d33;color:#5a1f3d99;box-shadow:none}.est svg.on{fill:#fff6b8}.est svg{fill:#5a1f3d55}
+.mundo{background:color-mix(in srgb,var(--a),#fff 22%);border:3px solid #5a1f3d;border-radius:30px}
+#logo span{border-radius:.42em;color:#fff;-webkit-text-stroke:.14em #5a1f3d;paint-order:stroke fill;text-shadow:none;border:.045em solid #5a1f3d;box-shadow:inset 0 -.09em .1em #5a1f3d40,inset 0 .07em .08em #fff9,0 .07em 0 #5a1f3d}
+#bCuenta i{color:#fff}.puesto,.logro,.aviso{border:2.500px solid #5a1f3d}.puesto.yo{color:#fff}.aviso b{color:#fff}.nuevo{border:2.500px solid #5a1f3d}.logro .med{filter:grayscale(1) opacity(.45)}
+.jug.yo{background:#5a1f3d;color:#fff;border-color:#ff7385}.jug.riv{border-color:#5a1f3d}.cel.mio::before{background:#5a1f3d}
+.cuenta,.vuela{-webkit-text-stroke-color:#5a1f3d}.cod,.ptsr{color:#d8344f}
+@media (min-aspect-ratio:1/1) and (min-width:640px){#bocadillo::before{left:50%;border-width:0 3px 3px 0}}

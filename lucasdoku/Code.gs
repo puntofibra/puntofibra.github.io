@@ -122,8 +122,8 @@ function borrar_(p) {
   return turno_(function () { var t = sesion_(p.ses), id = t.r[U.id], h = hoja_('Retos', CABR), f = lee_(h, 2); for (var i = f.length - 1; i >= 0; i--) if (f[i][1] === id) h.deleteRow(i + 2); t.h.deleteRow(t.i + 2); olvida_(); return {}; });
 }
 
-/* ---------- progreso: {n:{nivel:[estrellas,segundos]}, d:{fecha:[estrellas,segundos,fallos,pistas]}, b:[ganados,empatados,perdidos]} ---------- */
-function prog_(r) { var p = {}; try { p = JSON.parse(r[U.prog] || '{}'); } catch (x) { } return { n: p.n || {}, d: p.d || {}, b: p.b || [0, 0, 0] }; }
+/* ---------- progreso: {n:{nivel:[estrellas,segundos]}, d:{fecha:[estrellas,segundos,fallos,pistas]}, b:[ganados,empatados,perdidos], s:[skin,cuándo se eligió]} ---------- */
+function prog_(r) { var p = {}; try { p = JSON.parse(r[U.prog] || '{}'); } catch (x) { } return { n: p.n || {}, d: p.d || {}, b: p.b || [0, 0, 0], s: p.s || ['lucas', 0] }; }
 function rachaMax_(d) { var m = 0, r = 0, a = 0; Object.keys(d).sort().forEach(function (k) { var t = Date.parse(k + 'T00:00:00Z') / 864e5; r = t === a + 1 ? r + 1 : 1; a = t; m = Math.max(m, r); }); return m; }
 function sync_(p) {
   var x = p.prog || {}, hoy = hoy_();
@@ -134,6 +134,7 @@ function sync_(p) {
     for (k in (x.d || {})) if (/^\d{4}-\d\d-\d\d$/.test(k) && k >= '2026-12-30' && k <= Utilities.formatDate(new Date(Date.now() + 864e5), TZ, 'yyyy-MM-dd') && !q.d[k] && Array.isArray(v = x.d[k])) q.d[k] = [Math.max(1, num_(v[0], 3)), Math.max(5, num_(v[1], 86400)), num_(v[2], 99), num_(v[3], 99)];
     var ds = Object.keys(q.d).sort(); while (ds.length > 400) delete q.d[ds.shift()];
     if (Array.isArray(x.b)) q.b = [0, 1, 2].map(function (i) { return Math.max(q.b[i] || 0, num_(x.b[i], 99999)); });
+    if (Array.isArray(x.s) && /^[a-z0-9]{1,20}$/.test(x.s[0]) && num_(x.s[1], Date.now() + 6e4) > q.s[1]) q.s = [x.s[0], num_(x.s[1], Date.now() + 6e4)];
     var ks = Object.keys(q.n); t.r[U.est] = ks.reduce(function (s, i) { return s + q.n[i][0]; }, 0); t.r[U.niv] = ks.length; t.r[U.tie] = ks.reduce(function (s, i) { return s + q.n[i][1]; }, 0);
     t.r[U.rac] = rachaMax_(q.d); t.r[U.due] = q.b[0]; t.r[U.prog] = JSON.stringify(q); t.r[U.ult] = new Date(); guarda_(t, t.i);
     v = q.d[hoy]; if (v) { var h = hoja_('Retos', CABR), id = t.r[U.id]; if (!lee_(h, 2).some(function (r) { return r[1] === id && dia_(r[0]) === hoy; })) h.appendRow(["'" + hoy, id, t.r[U.nom], v[1], v[2], v[3], v[1] + 30 * (v[2] + v[3]), new Date()]); }
