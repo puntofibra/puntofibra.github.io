@@ -182,12 +182,29 @@ a.btn{display:block;text-decoration:none;text-align:center}
 #kAmigos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:620px;flex:none}#kAmigos button{border-radius:20px;padding:8px 2px;background:color-mix(in srgb,currentColor 12%,transparent);border:3.500px solid transparent;transition:scale .12s}#kAmigos button:active{scale:.92}#kAmigos [aria-pressed=true]{border-color:var(--led);background:color-mix(in srgb,currentColor 24%,transparent)}#kAmigos img{height:min(15vh,116px);width:100%;object-fit:contain;display:block}
 #peques>.btn{width:100%;max-width:620px;flex:none}#peques #kNiv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px;align-content:start;padding-top:8px}#kNiv .niv{font-size:26px}
 .kk .cel{transition:filter .3s}.kk .cel::after{content:"";position:absolute;inset:4%;border-radius:22%;pointer-events:none;transition:background .35s}.kk .apag::after{background:#14182b78}
-.kk .luzk::after{box-shadow:inset 0 0 0 4px #fff,inset 0 0 18px 4px #fffbd0;animation:luzk 1s ease-in-out infinite alternate}@keyframes luzk{from{opacity:.55}}
-.kk .brilla::after{background:#fff9;animation:luzk .35s infinite alternate}
+.kk .mira{z-index:4}.kk .mira::after{box-shadow:inset 0 0 0 4px #fff,0 0 16px 3px #fffbd0;animation:mirak .45s ease-in-out infinite alternate}@keyframes mirak{from{opacity:.35}}
 .kk .cel img{filter:drop-shadow(0 4px 3px #0006)}
 .rayo{position:absolute;pointer-events:none;background:color-mix(in srgb,var(--r),#fff 70%);border-radius:16px;box-shadow:0 0 16px 3px #fffbd0}
 .pega{position:relative;aspect-ratio:1;border-radius:50%;background:var(--k);border:4px solid #fff;box-shadow:0 3px 8px #0005;display:grid;place-items:center;overflow:hidden}.pega.oro{border-color:#ffc93c;background:radial-gradient(circle,#fff6c8,var(--k) 72%)}.pega img{width:82%;height:82%;object-fit:contain}.pega.falta{background:color-mix(in srgb,currentColor 10%,transparent);border:3px dashed color-mix(in srgb,currentColor 35%,transparent);box-shadow:none}.pega b{font:800 19px var(--titulos);opacity:.6}
-.premio{display:grid;place-items:center}.premio .pega{width:min(46vw,190px)}.album{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.baile{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.baile img{width:100%;height:96px;object-fit:contain;animation:baila .42s ease-in-out infinite alternate}@keyframes baila{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-14px) rotate(7deg)}}
+.premio{display:grid;place-items:center}.premio .pega{width:min(46vw,190px)}.album{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.pega svg{width:88%;height:88%}.baile{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.baile img{width:100%;height:96px;object-fit:contain;animation:baila .42s ease-in-out infinite alternate}@keyframes baila{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-14px) rotate(7deg)}}
 @media (min-aspect-ratio:1/1) and (min-width:640px){#peques{max-width:760px;margin:auto}#peques #kNiv{grid-template-columns:repeat(10,minmax(0,1fr))}#kNiv .niv{font-size:20px}}
 @media (max-height:480px) and (min-aspect-ratio:1/1){#kAmigos img{height:60px}#kAl{display:none}}
 .mundo{content-visibility:auto;contain-intrinsic-size:auto 340px}
+
+/* bichos del Modo Peques */
+.bi{overflow:visible;display:block;width:100%;height:100%}.bi .b2,.bi .b3,.bi .pum,.bi .ale{display:none}
+.bi.rie .b1,.bi.feliz .b1,.bi.pum2 .b1,.bi.feliz .oj,.bi.pum2 .oj{display:none}.bi.rie .b2,.bi.feliz .b2,.bi.pum2 .b3,.bi.pum2 .pum,.bi.feliz .ale{display:inline}
+.bi .pu{transform:translate(var(--px,0),var(--py,0));transition:transform .2s}
+#bicho{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;flex:none;margin-top:-6px}#bicho[hidden]{display:none}
+#bCara{width:min(17vh,136px);aspect-ratio:1;flex:none;position:relative;z-index:6;transform-origin:50% 95%;filter:drop-shadow(0 7px 5px #0006)}.jefe #bCara{width:min(20vh,164px)}
+#bCara .cu{transform-origin:100px 185px;animation:bota .75s ease-in-out infinite alternate}@keyframes bota{from{transform:scale(1.05,.95)}to{transform:scale(.97,1.04) translateY(-4px)}}
+#bCara .br{animation:brazo .5s ease-in-out infinite alternate}#bCara .br.iz{animation-delay:-.25s}@keyframes brazo{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}#bCara .rie .br{animation-duration:.13s}
+.bdat{min-width:0;flex:0 1 210px}#bNom{display:block;font:800 23px/1.1 var(--titulos);margin-bottom:8px}#bVida{display:flex;gap:4px;padding:5px;border-radius:13px;background:#1d1030}
+#bVida i{flex:1;height:17px;border-radius:7px;background:linear-gradient(#ff8c9d,#f0304f);transition:background .2s,scale .3s}#bVida i.no{background:#4b3d63;scale:1 .55}
+.moco{position:absolute;pointer-events:none;z-index:7;display:grid;place-items:center}.moco svg{width:98%;height:98%;overflow:visible;filter:drop-shadow(0 4px 2px #0005);animation:bota .6s ease-in-out infinite alternate}
+.bala{position:fixed;left:0;top:0;z-index:55;pointer-events:none}.bala svg{width:100%;height:100%;overflow:visible}.vuela.racha{font-size:30px;color:#ffd23f;white-space:nowrap}
+#kR i{font-style:normal;display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:13px;background:#0b1c20;color:#fff;margin-left:3px}
+#kNiv .niv{position:relative;aspect-ratio:1/1.12;padding:6px 6px 0;display:flex;flex-direction:column;align-items:center;font-size:16px!important}#kNiv .niv .bi{flex:1;min-height:0}#kNiv .niv b{position:absolute;left:7px;top:4px;font:800 15px var(--titulos)}#kNiv .niv.no .bi{filter:brightness(0);opacity:.4}#kNiv .niv.je{outline:3px solid #ffc93c;outline-offset:-3px}
+@media (max-height:660px) and (max-aspect-ratio:1/1){#bCara{width:84px}.jefe #bCara{width:98px}#bNom{font-size:19px;margin-bottom:4px}}
+@media (min-aspect-ratio:1/1) and (min-width:640px){#juego{grid-template-rows:auto auto 1fr}#zonaTab{grid-row:1/4}#bicho{grid-area:2/2}#juego aside{grid-area:3/2}#bicho:not([hidden])~aside #coach{height:min(20vh,150px)}#bicho:not([hidden])~aside .ayuda{flex-direction:row;gap:14px}#bicho:not([hidden])~aside #bocadillo{width:auto;flex:1;min-width:0}#bicho:not([hidden])~aside #bocadillo::before{left:-9px;top:50%;translate:0 -50%}}
+@media (prefers-reduced-motion:reduce){#bCara .cu,#bCara .br,.moco svg{animation:none}}

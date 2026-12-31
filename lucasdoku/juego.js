@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='9',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='10',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,tacha:0,voz:1,peq:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',skinT:0,ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 if(G.skin==='osito')G.skin='gatito';
@@ -73,7 +73,7 @@ const suelta1=()=>{if(P.tipo==='d'){G.cursoD=null;if(!G.dia[hoy()])G.acum={i:P.i
 function monta(){const dos=P.tipo==='2',pq=P.tipo==='k',cod=dos||pq?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);if(!pq)P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
  if(P.m.length!==cod.length)P.m='.'.repeat(cod.length);P.e=[...P.m];if(pq)K.lista();/* . vacío, x tachada, a tachada sola, m error, L Lucas */
  hist=[];pistaAct=null;oc=true;U=Motor.unidades(P.n,P.reg);tema(P.tipo==='n'?P.i/20|0:pq?(P.i/10|0)*2%9:dos?4:1);
- $('.tit').hidden=dos;$('#vidas').hidden=$('.herr').hidden=dos||pq;$('.hk').hidden=!pq;$('#reloj').hidden=pq;$('#celdas').classList.toggle('kk',pq);if(pq)K.voz();if(dos)VOZ.pinta();$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras [data-cara]').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
+ $('.tit').hidden=dos;$('#vidas').hidden=$('.herr').hidden=dos||pq;$('.hk').hidden=!pq;if(!pq)$('#bicho').hidden=true;$('#reloj').hidden=pq;$('#celdas').classList.toggle('kk',pq);if(pq)K.voz();if(dos)VOZ.pinta();$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras [data-cara]').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
  $('#nivTit').textContent=P.tipo==='n'||pq?'Nivel '+(P.i+1):'Reto del día';$('#reloj').textContent=mmss(P.t);vidas();$('#nPistas').textContent=P.p;
  const N=P.n;$('#celdas').style.gridTemplate=`repeat(${N},1fr)/repeat(${N},1fr)`;$('#celdas').innerHTML=P.e.map((_,k)=>`<button class="cel" data-k="${k}" tabindex="${k?-1:0}"></button>`).join('');celdas=$$('.cel');
  losas();mide();P.e.forEach((v,k)=>dibuja(k));
@@ -158,17 +158,17 @@ $('#bReinicia').onclick=()=>{if(oc)return;abre(`<h2>¿Empezar de cero?</h2><p>Se
 function repite(){const{tipo,i}=P;suelta1();empieza(tipo,i)}
 
 /* ---------- final ---------- */
-async function gana(){oc=true;const dos=P.tipo==='2'||P.tipo==='k';if(P.tipo==='k'){K.calla();celdas.forEach(c=>c.classList.remove('luzk','apag','brilla'))}if(!dos)suelta1();const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let nl='';let mejor=false;
+async function gana(){oc=true;const dos=P.tipo==='2'||P.tipo==='k';if(P.tipo==='k'){K.calla();celdas.forEach(c=>c.classList.remove('apag','mira'))}if(!dos)suelta1();const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let nl='';let mejor=false;
  if(P.tipo==='n'){const a=G.niv[P.i];mejor=!a||P.t<a[1];G.niv[P.i]=[Math.max(est,a?a[0]:0),a?Math.min(a[1],P.t):P.t]}
  else if(!dos&&!G.dia[hoy()]){G.dia[hoy()]=[est,P.t,P.f,P.ay];G.acum=null}
- if(!dos){nl=C2.nuevos();C2.sube()}guarda();const sigo=()=>pant==='juego'&&P===yo;coach('celebrando');dice('¡TODOS APARCADOS!');
+ if(!dos){nl=C2.nuevos();C2.sube()}guarda();const sigo=()=>pant==='juego'&&P===yo;coach('celebrando');dice(P.tipo==='k'?'¡Todos a por '+BICHOS[P.i]+'!':'¡TODOS APARCADOS!');
  await espera(480);if(!sigo())return;$$('.cel .x').forEach(x=>x.animate([{opacity:.3},{opacity:0,scale:.2}],{duration:300,fill:'forwards'}));
  const gs=$$('.losa');for(let i=0;i<L.length;i++){const im=celdas[L[i]].querySelector('img'),g=gs[P.reg[L[i]]];im.src=img('celebrando',1);celdas[L[i]].style.zIndex=6;SON('salto',i);const[x,y]=centro(L[i]);FX.chispas(x,y,tam*.7,[COL[P.reg[L[i]]],'#fff'],8);
   im.animate([{transform:'none'},{transform:'translateY(-55%) scale(.92,1.12)'},{transform:'scale(1.15,.85)'},{transform:'none'}],{duration:460,easing:'ease-out'});g.animate([{transform:'none'},{transform:'translateY(-4%) scale(1.04)'},{transform:'none'}],{duration:420,easing:'ease-out'});destello(g,.5,480);await espera(105)}
- await espera(420);if(!sigo())return;SON('despega');vib([30,30,30,30,200]);$('#tab').classList.add('tiembla');
+ await espera(420);if(!sigo())return;if(P.tipo==='k'){await K.asalto(L);if(sigo())K.final();return}SON('despega');vib([30,30,30,30,200]);$('#tab').classList.add('tiembla');
  L.forEach((k,i)=>{const im=celdas[k].querySelector('img');llamas(im,'celebrando',1900,1.8,60);const[x,,b]=centro(k);FX.humo(x,b,tam,7);
   im.animate([{transform:'none'},{transform:'translateY(6%) scale(1.12,.88)',offset:.18},{transform:`translateY(-${innerHeight*1.25}px) rotate(${(i%2?1:-1)*7}deg)`}],{duration:1250,delay:i*70,easing:'cubic-bezier(.6,0,.9,.5)',fill:'forwards'})});
- await espera(1150);if(!sigo())return;if(P.tipo==='k')return K.final();if(dos)return D2.activo&&D2.final();SON('gana');FX.confeti(innerWidth*.15,innerHeight*.75,70,COL);FX.confeti(innerWidth*.85,innerHeight*.75,70,COL);await espera(350);if(!sigo())return;
+ await espera(1150);if(!sigo())return;if(dos)return D2.activo&&D2.final();SON('gana');FX.confeti(innerWidth*.15,innerHeight*.75,70,COL);FX.confeti(innerWidth*.85,innerHeight*.75,70,COL);await espera(350);if(!sigo())return;
  const n=P.tipo==='n',ult=n&&P.i>=NIVELES.length-1,m=n&&P.i%20===19&&!ult;
  abre(`<img class="lucas" src="${img('celebrando')}" alt=""><h2>${ult?'¡LOS '+NIVELES.length+' COMPLETADOS!':m?'¡'+nomMundo(P.i/20|0)+' superado!':n?'¡Nivel '+(P.i+1)+' superado!':'¡Reto del día hecho!'}</h2><div class="grandes">${estrellas(est)}</div>
  <div class="datos"><span><b>${mmss(P.t)}</b>${n&&mejor?'mejor tiempo':'tiempo'}</span>${n?`<span><b>${mmss(G.niv[P.i][1])}</b>récord</span>`:`<span><b>${rachaViva()}</b>${rachaViva()===1?'día seguido':'días seguidos'}</span>`}</div>
@@ -219,7 +219,7 @@ $$('[data-a]').forEach(b=>b.onclick=()=>{SON('toca');({instalar,compartir,ajuste
 $$('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 $('#bJugar').onclick=()=>{const c=G.curso;empieza('n',c&&c.tipo==='n'&&c.v>0?c.i:siguiente())};
 $('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras [data-cara]').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));$('#bHablar').onclick=()=>VOZ.cambia();
-$('#bPeques').onclick=()=>ir('peques');$('#kJ').onclick=()=>K.seguir();$('#kAl').onclick=()=>{SON('toca');K.album()};$('#kR').onclick=()=>K.repite();$('#kN').onclick=()=>{if(!oc)K.empieza(P.i)};$$('.bVoz').forEach(b=>b.onclick=()=>K.cambiaVoz());
+$('#bPeques').onclick=()=>ir('peques');$('#kJ').onclick=()=>K.seguir();$('#kAl').onclick=()=>{SON('toca');K.album()};$('#kR').onclick=()=>K.pista();$('#coach').onclick=()=>{if(P&&P.tipo==='k'&&!oc)K.repite()};$('#kN').onclick=()=>{if(!oc)K.empieza(P.i)};$$('.bVoz').forEach(b=>b.onclick=()=>K.cambiaVoz());
 $('#bDiario').onclick=()=>G.dia[hoy()]?ir('ranking',()=>C2.cual('reto')):empieza('d',numDia());
 $('#bRanking').onclick=()=>ir('ranking');$('#bLogros').onclick=()=>ir('logros');$('#bCuenta').onclick=()=>{SON('toca');G.ses?C2.perfil():C2.acceso()};$$('#rkPest button').forEach(b=>b.onclick=()=>{SON('toca');C2.cual(b.dataset.c)});
 $('#bNiveles').onclick=()=>ir('niveles');$('#bComo').onclick=()=>{SON('toca');como()};

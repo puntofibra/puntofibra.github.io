@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b4a52"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lucasdoku">
 <meta property="og:type" content="website"><meta property="og:url" content="https://puntofibra.github.io/lucasdoku/"><meta property="og:title" content="FuturMovil presenta LUCASDOKU"><meta property="og:description" content="Aparca a cada Lucas en su sitio. ¡Pura lógica, sin adivinar!"><meta property="og:image" content="https://puntofibra.github.io/lucasdoku/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.avisoInst=e})</script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
-<link rel="stylesheet" href="estilo.css?v=9"><link rel="stylesheet" id="piel" href="skins/lucas/skin.css?v=9"><script>try{const k=JSON.parse(localStorage.getItem("lucasdoku")).skin;if(/^(unicornio|bloques|gatito)$/.test(k))document.getElementById("piel").href="skins/"+k+"/skin.css?v=9"}catch(e){}</script></head><body>
+<link rel="stylesheet" href="estilo.css?v=10"><link rel="stylesheet" id="piel" href="skins/lucas/skin.css?v=10"><script>try{const k=JSON.parse(localStorage.getItem("lucasdoku")).skin;if(/^(unicornio|bloques|gatito)$/.test(k))document.getElementById("piel").href="skins/"+k+"/skin.css?v=10"}catch(e){}</script></head><body>
 <div id="fondo" aria-hidden="true"></div>
 
 <main id="inicio" class="pant">
@@ -36,18 +36,19 @@
 
 <main id="peques" class="pant lis" hidden>
  <header><button class="red" data-ir="inicio" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><h2>Modo Peques</h2><button class="red bVoz" aria-label="Voz"><svg viewBox="0 0 24 24" class="ico alt"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button></header>
- <div id="kAmigos"></div><button class="btn oro grande" id="kJ" aria-label="Jugar"><svg viewBox="0 0 24 24" class="ico"><path d="M7 4v16l13-8z"/></svg></button><button class="btn claro" id="kAl">Mi álbum de pegatinas</button><div id="kNiv" class="lista"></div>
+ <div id="kAmigos"></div><button class="btn oro grande" id="kJ" aria-label="Jugar"><svg viewBox="0 0 24 24" class="ico"><path d="M7 4v16l13-8z"/></svg></button><button class="btn claro" id="kAl">Mi álbum de bichos</button><div id="kNiv" class="lista"></div>
 </main>
 
 <main id="juego" class="pant" hidden>
  <header><button class="red" id="bAtras" aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><div class="tit"><h2 id="nivTit"></h2><span id="reloj">0:00</span></div><div id="vidas" role="img"></div><div id="marcador" hidden></div></header>
+ <div id="bicho" hidden><div id="bCara"></div><div class="bdat"><b id="bNom"></b><div id="bVida" role="img"></div></div></div>
  <div id="zonaTab"><div id="tab"><div id="losas" aria-hidden="true"></div><div id="celdas" role="grid" aria-label="Tablero"></div></div></div>
  <aside><div class="ayuda"><img id="coach" alt="" draggable="false"><div id="bocadillo" aria-live="polite"><p id="frase"></p><button id="bAplica" class="btn oro mini" hidden>Hazlo por mí</button></div></div>
  <div class="fila caras" hidden><button class="btn claro" data-cara="celebrando" aria-label="Celebrar"></button><button class="btn claro" data-cara="serio" aria-label="Cara seria"></button><button class="btn claro" data-cara="golpeado" aria-label="Quejarse"></button><button class="btn claro off" id="bHablar" aria-label="Encender el altavoz para hablar"><svg viewBox="0 0 24 24" class="ico alt"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button></div>
- <div class="fila hk" hidden><button class="btn claro bVoz" aria-label="Voz"><svg viewBox="0 0 24 24" class="ico alt"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button><button class="btn oro" id="kR">Repetir</button><button class="btn claro" id="kN">Otra vez</button></div>
+ <div class="fila hk" hidden><button class="btn claro bVoz" aria-label="Voz"><svg viewBox="0 0 24 24" class="ico alt"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5"/></svg></button><button class="btn oro" id="kR">Pista <i id="kPi">3</i></button><button class="btn claro" id="kN">Otra vez</button></div>
  <div class="fila herr"><button class="btn claro" id="bDeshacer">Deshacer</button><button class="btn oro" id="bPista">Pista <i id="nPistas">3</i></button><button class="btn claro" id="bReinicia">Reiniciar</button></div></aside>
 </main>
 
 <div id="velo" hidden></div><section id="panel" role="dialog" aria-modal="true" hidden></section>
 <div id="telon" aria-hidden="true"></div><canvas id="fx" aria-hidden="true"></canvas>
-<script src="skins.js?v=9"></script><script src="motor.js?v=9"></script><script src="niveles.js?v=9"></script><script src="fx.js?v=9"></script><script src="qrcode.min.js"></script><script src="juego.js?v=9"></script><script src="cuenta.js?v=9"></script><script src="peques.js?v=9"></script><script src="voz.js?v=9"></script><script src="enlace.js?v=9"></script><script src="dobles.js?v=9"></script></body></html>
+<script src="skins.js?v=10"></script><script src="motor.js?v=10"></script><script src="niveles.js?v=10"></script><script src="fx.js?v=10"></script><script src="qrcode.min.js"></script><script src="juego.js?v=10"></script><script src="cuenta.js?v=10"></script><script src="bichos.js?v=10"></script><script src="peques-niveles.js?v=10"></script><script src="peques.js?v=10"></script><script src="voz.js?v=10"></script><script src="enlace.js?v=10"></script><script src="dobles.js?v=10"></script></body></html>
