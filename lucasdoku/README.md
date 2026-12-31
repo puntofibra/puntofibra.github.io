@@ -1,7 +1,9 @@
 # LUCASDOKU
 Puzle de lógica de FuturMovil con Lucas: https://puntofibra.github.io/lucasdoku/
-- `motor.js`: reglas y deducciones (pistas) · `niveles.js`: 200 niveles y 366 retos (se crean con `herramientas/genera.js`, se revisan con `herramientas/comprueba.js`) · `fx.js`: partículas y sonido · `juego.js`: pantallas y partida.
+- `motor.js`: reglas y deducciones (pistas) · `niveles.js`: 1000 niveles y 366 retos (se crean con `herramientas/genera.js` y `herramientas/amplia.js`, se revisan con `herramientas/comprueba.js`) · `fx.js`: partículas y sonido · `juego.js`: pantallas y partida.
 - `skins.js`: catálogo de skins. Una nueva = carpeta `skins/<id>/` con las 5 poses (y sus `_p` de 190 px de alto), `skin.css` y su ficha en `skins.js`.
+- `peques.js`: Modo Peques (40 niveles). Para usar voces grabadas: `voz/<frase>.mp3` y su nombre en `AUDIOS`.
+- `voz.js`: hablar en dobles, si los dos encienden el altavoz.
 - `enlace.js`: conexión de dobles, directa o por relé cifrado (brokers MQTT públicos de HiveMQ y EMQX).
 - `dobles.js`: partida a dobles. Apps Script solo los empareja.
 - `cuenta.js` y `Code.gs`: cuentas, progreso, logros y ranking. `Code.gs` vive dentro de la hoja «lucasdoku» de Drive (APLICACIONES › lucasdoku); tras cambiarlo hay que publicar versión nueva allí.

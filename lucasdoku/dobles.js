@@ -9,8 +9,8 @@ const D2=(()=>{
  async function pide(a,d){const r=await api(a,d);if(!r.ok)throw new Error(String(r.error||'Algo ha fallado').replace(/^Error:\s*/,''));return r}
  const manda=o=>{L&&L.manda(o)};
  const hielo=()=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3500);pc.addEventListener('icegatheringstatechange',()=>{if(pc&&pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
- function corta(adios){turno++;if(adios)manda({t:'adios'});clearInterval(sonda);clearTimeout(limite);const l=L,p=pc;L=pc=null;yo=-1;l&&l.cierra(adios?700:0);setTimeout(()=>{try{p&&p.close()}catch(e){}},adios?700:0)}
- function enlaza(){const l=L=Enlace.nuevo({recibe:m=>{if(L===l)recibe(m)},cae:()=>{if(L===l)seFue()}});l.manda({t:'hola',j:'lucasdoku',n:nom[yo]});return l}
+ function corta(adios){turno++;if(adios)manda({t:'adios'});clearInterval(sonda);clearTimeout(limite);const l=L,p=pc;VOZ.fin();L=pc=null;yo=-1;l&&l.cierra(adios?700:0);setTimeout(()=>{try{p&&p.close()}catch(e){}},adios?700:0)}
+ function enlaza(){const l=L=Enlace.nuevo({recibe:m=>{if(L===l)recibe(m)},cae:()=>{if(L===l)seFue()},bruto:b=>VOZ.llega(b)});VOZ.une(l);l.manda({t:'hola',j:'lucasdoku',n:nom[yo]});return l}
  addEventListener('pagehide',()=>{if(yo>=0)manda({t:'adios'})});
  function seFue(){const r=esc(nom[1-yo]||'Tu rival');corta();if(P)P.vivo=false;oc=true;abre(`<h2>Partida cortada</h2><p>${r} se ha desconectado.</p><button class="btn oro" id="d2f">Volver al inicio</button>`,true);$('#d2f').onclick=()=>ir('inicio')}
  function fallida(){if(!pc)return;corta();abre('<h2>No se han encontrado</h2><p>No he podido unir los dos móviles. Comprobad que los dos tenéis internet y probad con un código nuevo.</p><button class="btn oro" id="d2f">Volver</button>',true);$('#d2f').onclick=menu}
@@ -27,7 +27,7 @@ const D2=(()=>{
   $('#d2u').onclick=()=>{const k=$('#d2k').value.toUpperCase().replace(/[^A-Z]/g,'');if(k.length!==4){SON('no');$('#d2k').focus();return}SON('toca');nombre();unir(k)}}
  const espero=t=>{abre(`<h2>A dobles</h2><div class="rueda"></div><p id="d2t">${t}</p><button class="btn claro" id="d2x">Cancelar</button>`,true);$('#d2x').onclick=()=>{corta();menu()}};
  async function crear(){corta();yo=0;nom=[G.nom||G.user||'Jugador 1',''];const v=turno;espero('Preparando la partida…');
-  try{const p=pc=new RTCPeerConnection(ICE);enlaza().directo(p.createDataChannel('lucasdoku',{ordered:true}));await p.setLocalDescription(await p.createOffer());await hielo();if(v!==turno)return;
+  try{const p=pc=new RTCPeerConnection(ICE);VOZ.prepara(p,true);enlaza().directo(p.createDataChannel('lucasdoku',{ordered:true}));await p.setLocalDescription(await p.createOffer());await hielo();if(v!==turno)return;
    const mia=p.localDescription.sdp,r=await pide('salaCrear',{sdp:mia,nombre:nom[0]});if(v!==turno)return;cod=r.code;const url=URLJ+'?dobles='+cod;
    abre(`<h2>Que escanee esto</h2><div class="qr"></div><p>con la cámara de su móvil, o que entre en «A dobles» y escriba</p><div class="cod">${esc(cod)}</div><p id="d2t">Esperando a tu rival…</p><div class="fila"><button class="btn oro" id="d2e">Enviar enlace</button><button class="btn claro" id="d2x">Cancelar</button></div>`,true);
    const q=qrcode(0,'M');q.addData(url);q.make();$('.qr').innerHTML=`<img alt="Código QR de la partida" src="${q.createDataURL(6,0)}">`;
@@ -37,8 +37,8 @@ const D2=(()=>{
     if(s.a&&!p.remoteDescription){clearInterval(sonda);const e=$('#d2t');if(e)e.textContent=(s.gn||'Tu rival')+' está entrando…';limite=setTimeout(fallida,30000);L.rele(mia,s.a,0);try{await p.setRemoteDescription({type:'answer',sdp:s.a})}catch(_){}}},1300)
   }catch(e){if(v===turno)problema(e)}}
  async function unir(c){corta();yo=1;cod=c;nom=['',G.nom||G.user||'Jugador 2'];const v=turno;espero('Buscando la partida '+esc(c)+'…');
-  try{const s=await pide('salaVer',{code:c,rol:'guest'});if(v!==turno)return;nom[0]=limpio(s.hn)||'Jugador 1';const p=pc=new RTCPeerConnection(ICE);const l=enlaza();p.ondatachannel=e=>l.directo(e.channel);
-   await p.setRemoteDescription({type:'offer',sdp:s.o});await p.setLocalDescription(await p.createAnswer());await hielo();if(v!==turno)return;const mia=p.localDescription.sdp;await pide('salaUnir',{code:c,sdp:mia,nombre:nom[1]});if(v!==turno)return;l.rele(s.o,mia,1);
+  try{const s=await pide('salaVer',{code:c,rol:'guest'});if(v!==turno)return;nom[0]=limpio(s.hn)||'Jugador 1';const p=pc=new RTCPeerConnection(ICE);const l=enlaza();p.ondatachannel=e=>l.directo(e.channel);VOZ.prepara(p,false);
+   await p.setRemoteDescription({type:'offer',sdp:s.o});VOZ.responde(p);await p.setLocalDescription(await p.createAnswer());await hielo();if(v!==turno)return;const mia=p.localDescription.sdp;await pide('salaUnir',{code:c,sdp:mia,nombre:nom[1]});if(v!==turno)return;l.rele(s.o,mia,1);
    const e=$('#d2t');if(e)e.textContent='Conectando con '+nom[0]+'…';limite=setTimeout(fallida,30000)}catch(e){if(v===turno)problema(e)}}
  /* llega desde el QR */
  function invitado(c){abre(`<img class="lucas" src="${img('saltando')}" alt=""><h2>¡Te han retado!</h2><p>Partida a dobles <b>${esc(c)}</b></p><label class="campo">Tu nombre<input id="d2n" maxlength="12" autocomplete="nickname" value="${esc(G.nom||G.user||'')}" placeholder="Jugador 2"></label><button class="btn oro grande" id="d2c"><b>ENTRAR</b></button><button class="btn claro" id="d2h">Cómo se juega</button>`,true);
@@ -56,6 +56,7 @@ const D2=(()=>{
   else if(m.t==='r'&&yo===1){if(casilla(m.k)&&P.e[m.k]!=='L')aplica(m.k,m.q?1:0,!!m.ok,m.pts)}
   else if(m.t==='cara'){if(['celebrando','serio','golpeado'].includes(m.c))cara(1-yo,m.c)}
   else if(m.t==='rev'){rev[1-yo]=true;const e=$('#d2r');if(e&&!rev[yo])e.querySelector('b').textContent='¡ACEPTAR REVANCHA!';ambos()}
+  else if(m.t==='voz')VOZ.avisa(m.v===true,nom[1-yo])
   else if(m.t==='adios')seFue()}
  const ambos=()=>{if(yo===0&&rev[0]&&rev[1])empezar()};
  /* el anfitrión decide */

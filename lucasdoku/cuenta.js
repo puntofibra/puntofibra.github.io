@@ -4,18 +4,18 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const C2=(()=>{
  async function llama(accion,d={},ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json()}catch(e){throw new Error('No hay conexión. Inténtalo otra vez.')}finally{clearTimeout(t)}if(!r.ok)throw new Error(r.error||'Algo ha fallado');return r}
  /* ---------- progreso ---------- */
- const paquete=()=>({n:G.niv,d:G.dia,b:G.dob,s:[G.skin,G.skinT]});
- function funde(q){for(const k in q.n||{}){const a=G.niv[k],b=q.n[k];G.niv[k]=a?[Math.max(a[0],b[0]),Math.min(a[1],b[1])]:b}for(const k in q.d||{})G.dia[k]=q.d[k];G.dob=G.dob.map((v,i)=>Math.max(v,(q.b||[])[i]||0));
-  /* la skin elegida más tarde manda, sea en el dispositivo que sea; a mitad de partida se espera */if(Array.isArray(q.s)&&q.s[1]>(G.skinT||0)){G.skin=q.s[0];G.skinT=q.s[1];if(pant!=='juego'&&G.skin!==S.id&&hayS(G.skin)){ponSkin(G.skin);tema(0)}}guarda()}
+ const paquete=()=>({n:G.niv,d:G.dia,b:G.dob,s:[G.skin,G.skinT],k:G.peq||0});
+ function funde(q){for(const k in q.n||{}){const a=G.niv[k],b=q.n[k];G.niv[k]=a?[Math.max(a[0],b[0]),Math.min(a[1],b[1])]:b}for(const k in q.d||{})G.dia[k]=q.d[k];G.dob=G.dob.map((v,i)=>Math.max(v,(q.b||[])[i]||0));G.peq=Math.max(G.peq||0,q.k|0);
+  /* la skin elegida más tarde manda, sea en el dispositivo que sea; a mitad de partida se espera */if(Array.isArray(q.s)&&q.s[1]>(G.skinT||0)){G.skin=q.s[0]==='osito'?'gatito':q.s[0];G.skinT=q.s[1];if(pant!=='juego'&&G.skin!==S.id&&hayS(G.skin)){ponSkin(G.skin);tema(0)}}guarda()}
  let subiendo=false,otra=false;
  async function sube(){if(!G.ses)return;if(subiendo){otra=true;return}subiendo=true;const s=G.ses;try{const r=await llama('sync',{ses:s,prog:paquete()});if(G.ses===s){funde(r.prog);G.user=r.nombre;G.log=logrados();guarda();chapa()}}catch(e){if(e.message==='SESION'&&G.ses===s){G.ses='';guarda();chapa()}}subiendo=false;if(otra){otra=false;sube()}}
  async function dentro(r){G.ses=r.ses;G.user=r.nombre;G.nom=G.nom||r.nombre.slice(0,12);funde(r.prog);G.log=logrados();guarda();SON('gana');FX.confeti(innerWidth/2,innerHeight*.6,70,COL);pinta(pant);perfil();sube()}
- function fuera(){G.ses='';G.user='';G.niv={};G.dia={};G.dob=[0,0,0];G.log=[];G.curso=G.cursoD=null;G.nom='';guarda()}
+ function fuera(){G.ses='';G.user='';G.niv={};G.dia={};G.dob=[0,0,0];G.peq=0;G.log=[];G.curso=G.cursoD=null;G.nom='';guarda()}
  /* ---------- logros ---------- */
  const N=()=>Object.values(G.niv),est=()=>N().reduce((s,v)=>s+v[0],0);
  function rachas(){let m=0,r=0,a=0;for(const k of Object.keys(G.dia).sort()){const t=Date.parse(k+'T00:00:00Z')/864e5;r=t===a+1?r+1:1;a=t;m=Math.max(m,r)}return{max:m,fin:r,ult:a}}
- const mundoP=()=>Math.max(0,...MUNDOS.map((_,m)=>Array.from({length:20},(_,i)=>G.niv[m*20+i]).filter(v=>v&&v[0]===3).length));
- const LOG=[['n1','Primer aterrizaje','Supera un nivel',()=>N().length,1],['n10','Cadete','Supera 10 niveles',()=>N().length,10],['n50','Piloto','Supera 50 niveles',()=>N().length,50],['n100','Comandante','Supera 100 niveles',()=>N().length,100],['n200','Leyenda','Supera los 200 niveles',()=>N().length,200],
+ const mundoP=()=>Math.max(0,...Array.from({length:NIVELES.length/20},(_,m)=>Array.from({length:20},(_,i)=>G.niv[m*20+i]).filter(v=>v&&v[0]===3).length));
+ const LOG=[['n1','Primer aterrizaje','Supera un nivel',()=>N().length,1],['n10','Cadete','Supera 10 niveles',()=>N().length,10],['n50','Piloto','Supera 50 niveles',()=>N().length,50],['n100','Comandante','Supera 100 niveles',()=>N().length,100],['n200','Capitán','Supera 200 niveles',()=>N().length,200],['n500','Almirante','Supera 500 niveles',()=>N().length,500],['n1000','Leyenda','Supera los 1.000 niveles',()=>N().length,1000],
   ['p10','Pulso firme','10 niveles con 3 estrellas',()=>N().filter(v=>v[0]===3).length,10],['p50','Sin un rasguño','50 niveles con 3 estrellas',()=>N().filter(v=>v[0]===3).length,50],['m1','Mundo perfecto','Las 60 estrellas de un mundo',mundoP,20],
   ['rapido','Turbo','Un nivel de 7 × 7 o mayor en menos de 30 s',()=>Object.entries(G.niv).some(([i,v])=>NIVELES[i]&&NIVELES[i].length>=49&&v[1]<30)?1:0,1],
   ['r3','Constante','3 días seguidos de reto',()=>rachas().max,3],['r7','Semana redonda','7 días seguidos de reto',()=>rachas().max,7],['r30','Imparable','30 días seguidos de reto',()=>rachas().max,30],

@@ -19,7 +19,7 @@ const SKINS=[
   can:{quieto:[[.3,.95],[.7,.95]],saltando:[[.29,.95],[.47,.97]],celebrando:[[.35,.95],[.65,.95]]},fuego:['#e3342f','#ffd21f','#2f7de1','#2fae4e'],
   col:['#e8413a','#ff8a1f','#ffd21f','#8fce2f','#24a148','#35b8f0','#2f6fe0','#8a4fd0','#ff7fb8','#e9e4d8'],
   mundos:[['Ciudad','#2b7a3f'],['Puerto','#1f6fb5'],['Volcán','#b5402c'],['Selva','#3f8a2f'],['Castillo','#6b6f7a'],['Polo','#3f8fb5'],['Mina','#8f6a2f'],['Circo','#b5357a'],['Desierto','#b57f2f'],['Planeta','#4f3f9f']]},
- {id:'osito',nombre:'Osito Squishy',personaje:'osito',fondo:'mantel',hueco:'redondo',estela:'piezas',blando:1,son:{tipo:'sine',oct:1.12},
+ {id:'gatito',nombre:'Gatito Squishy',personaje:'gatito',fondo:'mantel',hueco:'redondo',estela:'piezas',blando:1,son:{tipo:'sine',oct:1.12},
   formas:{chispa:'f',confeti:'f',brasa:'f'},vida:{una:'una fresa',varias:'fresas',gasta:'una',dibujo:'fresa'},
   can:{quieto:[[.33,.95],[.67,.95]],saltando:[[.38,.96],[.54,.97]],celebrando:[[.33,.95],[.67,.95]]},fuego:['#ff5d73','#ff8e9c','#fff3dc','#5fcdbb'],
   col:['#ff8595','#ffb27d','#ffe07a','#b5dc7f','#6fd3bb','#86cbf2','#8a9bea','#c096e8','#ffaedb','#fff3dc'],

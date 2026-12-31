@@ -1,6 +1,6 @@
 /* LUCASDOKU · service worker: página siempre fresca, imágenes en caché */
-const C = 'lucasdoku-v8';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css?v=8','skins.js?v=8','skins/lucas/skin.css?v=8','motor.js?v=8','niveles.js?v=8','fx.js?v=8','juego.js?v=8','cuenta.js?v=8','enlace.js?v=8','dobles.js?v=8','qrcode.min.js','manifest.json','icon192.png','fuentes/oxanium.woff2','fuentes/nunito.woff2',...['quieto','saltando','celebrando','golpeado','serio'].flatMap(n=>['skins/lucas/'+n+'.webp','skins/lucas/'+n+'_p.webp'])]).catch(() => {}))); });
+const C = 'lucasdoku-v9';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./','index.html','estilo.css?v=9','skins.js?v=9','skins/lucas/skin.css?v=9','motor.js?v=9','niveles.js?v=9','fx.js?v=9','juego.js?v=9','cuenta.js?v=9','peques.js?v=9','voz.js?v=9','enlace.js?v=9','dobles.js?v=9','qrcode.min.js','manifest.json','icon192.png','fuentes/oxanium.woff2','fuentes/nunito.woff2',...['quieto','saltando','celebrando','golpeado','serio'].flatMap(n=>['skins/lucas/'+n+'.webp','skins/lucas/'+n+'_p.webp'])]).catch(() => {}))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('lucasdoku-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

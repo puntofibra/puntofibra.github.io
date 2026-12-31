@@ -4,7 +4,7 @@
  * Cuentas (correo y contraseña, o Google), progreso, ranking y emparejamiento a dobles.
  * Va dentro de la hoja «lucasdoku». Implementar > Aplicación web > Ejecutar como: Yo · Acceso: Cualquier usuario
  */
-var APP = 'LUCASDOKU', WEB = 'https://puntofibra.github.io/lucasdoku/', TZ = 'Europe/Madrid', NIVELES = 200;
+var APP = 'LUCASDOKU', WEB = 'https://puntofibra.github.io/lucasdoku/', TZ = 'Europe/Madrid', NIVELES = 1000;
 var GOOGLE_ID = '454055120059-nuhaop4r62urc3u036cc3grpqo71ulg7.apps.googleusercontent.com';
 
 function doGet() { return HtmlService.createHtmlOutput('<a href="' + WEB + '" target="_top">LUCASDOKU</a>'); }
@@ -122,8 +122,8 @@ function borrar_(p) {
   return turno_(function () { var t = sesion_(p.ses), id = t.r[U.id], h = hoja_('Retos', CABR), f = lee_(h, 2); for (var i = f.length - 1; i >= 0; i--) if (f[i][1] === id) h.deleteRow(i + 2); t.h.deleteRow(t.i + 2); olvida_(); return {}; });
 }
 
-/* ---------- progreso: {n:{nivel:[estrellas,segundos]}, d:{fecha:[estrellas,segundos,fallos,pistas]}, b:[ganados,empatados,perdidos], s:[skin,cuándo se eligió]} ---------- */
-function prog_(r) { var p = {}; try { p = JSON.parse(r[U.prog] || '{}'); } catch (x) { } return { n: p.n || {}, d: p.d || {}, b: p.b || [0, 0, 0], s: p.s || ['lucas', 0] }; }
+/* ---------- progreso: {n:{nivel:[estrellas,segundos]}, d:{fecha:[estrellas,segundos,fallos,pistas]}, b:[ganados,empatados,perdidos], s:[skin,cuándo se eligió], k:niveles hechos en Modo Peques} ---------- */
+function prog_(r) { var p = {}; try { p = JSON.parse(r[U.prog] || '{}'); } catch (x) { } return { n: p.n || {}, d: p.d || {}, b: p.b || [0, 0, 0], s: p.s || ['lucas', 0], k: p.k || 0 }; }
 function rachaMax_(d) { var m = 0, r = 0, a = 0; Object.keys(d).sort().forEach(function (k) { var t = Date.parse(k + 'T00:00:00Z') / 864e5; r = t === a + 1 ? r + 1 : 1; a = t; m = Math.max(m, r); }); return m; }
 function sync_(p) {
   var x = p.prog || {}, hoy = hoy_();
@@ -135,6 +135,7 @@ function sync_(p) {
     var ds = Object.keys(q.d).sort(); while (ds.length > 400) delete q.d[ds.shift()];
     if (Array.isArray(x.b)) q.b = [0, 1, 2].map(function (i) { return Math.max(q.b[i] || 0, num_(x.b[i], 99999)); });
     if (Array.isArray(x.s) && /^[a-z0-9]{1,20}$/.test(x.s[0]) && num_(x.s[1], Date.now() + 6e4) > q.s[1]) q.s = [x.s[0], num_(x.s[1], Date.now() + 6e4)];
+    q.k = Math.max(q.k, num_(x.k, 40));
     var ks = Object.keys(q.n); t.r[U.est] = ks.reduce(function (s, i) { return s + q.n[i][0]; }, 0); t.r[U.niv] = ks.length; t.r[U.tie] = ks.reduce(function (s, i) { return s + q.n[i][1]; }, 0);
     t.r[U.rac] = rachaMax_(q.d); t.r[U.due] = q.b[0]; t.r[U.prog] = JSON.stringify(q); t.r[U.ult] = new Date(); guarda_(t, t.i);
     v = q.d[hoy]; if (v) { var h = hoja_('Retos', CABR), id = t.r[U.id]; if (!lee_(h, 2).some(function (r) { return r[1] === id && dia_(r[0]) === hoy; })) h.appendRow(["'" + hoy, id, t.r[U.nom], v[1], v[2], v[3], v[1] + 30 * (v[2] + v[3]), new Date()]); }

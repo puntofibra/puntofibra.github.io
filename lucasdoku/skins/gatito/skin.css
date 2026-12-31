@@ -1,4 +1,4 @@
-/* Skin «Osito Squishy»: fresas con nata, mantel de cuadros y espuma blandita. Es la única clara: texto oscuro */
+/* Skin «Gatito Squishy»: fresas con nata, mantel de cuadros y espuma blandita. Es la única clara: texto oscuro */
 @font-face{font-family:Baloo;src:url(../../fuentes/baloo2.woff2);font-weight:400 800;font-display:swap}
 :root{--led:#ff5d73;--pantalla:#fffaf0;--titulos:Baloo,Nunito,sans-serif;--tinta:#5a1f3d;--chapa:#fffaf0;--fila:#fffaf0d9;--hecho:#d9f3e6;--err:#c21f3f;--marca:#c21f3f;--velo:#5a1f3d99}
 body{color:#5a1f3d;background:#ffe3e6}button:focus-visible{outline-color:#5a1f3d}

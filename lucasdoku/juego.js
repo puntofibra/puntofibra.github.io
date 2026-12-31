@@ -1,7 +1,8 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='8',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let G={son:1,vib:1,tacha:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',skinT:0,ses:'',user:'',dob:[0,0,0],log:null};
+const VER='9',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let G={son:1,vib:1,tacha:0,voz:1,peq:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',skinT:0,ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
+if(G.skin==='osito')G.skin='gatito';
 const guarda=()=>{try{localStorage.setItem('lucasdoku',JSON.stringify(G))}catch(e){}};
 const vib=p=>{if(G.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
 const espera=ms=>new Promise(r=>setTimeout(r,ms)),mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
@@ -38,16 +39,18 @@ const llamas=(el,p,...r)=>CAN[p]?FX.fuego(el,CAN[p],...r):()=>{};
 ponSkin(G.skin);
 function skins(){abre(`<h2>Skins</h2><p>Cambia el personaje y el estilo del juego.</p><div id="pieles">${SKINS.map(k=>k.proxima?`<div class="piel pr"><span>?</span>${k.nombre?`<b>${k.nombre}</b><span class="gotas">${k.col.slice(0,6).map(c=>`<i style="background:${c}"></i>`).join('')}</span>`:''}<em>Próximamente</em></div>`:`<button class="piel" data-id="${k.id}" aria-pressed="${k.id===S.id}"><img src="skins/${k.id}/celebrando_p.webp" alt=""><b>${k.nombre}</b><span class="gotas">${k.col.slice(0,6).map(c=>`<i style="background:${c}"></i>`).join('')}</span><span>${k.id===S.id?'En uso':'Usar'}</span></button>`).join('')}</div><button class="btn oro" data-c>Listo</button>`);
  $$('.piel[data-id]').forEach(b=>b.onclick=()=>{SON('pista');if(b.dataset.id===S.id){const i=b.querySelector('img');i.animate([{transform:'none'},{transform:'translateY(-18%)'},{transform:'none'}],{duration:340,easing:'ease-out'});return}
-  G.skin=b.dataset.id;G.skinT=Date.now();ponSkin(G.skin);guarda();C2.sube();if(pant==='juego'){if(!oc)salva();if(P.tipo!=='2')vidas();losas();P.e.forEach((v,k)=>dibuja(k));tema(P.tipo==='n'?P.i/20|0:1)}else pinta(pant);skins()})}
-function tema(m){const[,a]=MUNDOS[m];document.documentElement.style.setProperty('--f1',a);$('meta[name=theme-color]').content=a}
+  G.skin=b.dataset.id;G.skinT=Date.now();ponSkin(G.skin);guarda();C2.sube();if(pant==='juego'){if(!oc)salva();if(P.tipo!=='2')vidas();losas();P.e.forEach((v,k)=>dibuja(k));tema(P.tipo==='n'?P.i/20|0:1);if(P.tipo==='k')K.marca()}else pinta(pant);skins()})}
+/* 50 mundos: los 10 de la skin, en 5 vueltas */
+const nomMundo=m=>MUNDOS[m%10][0]+(m>9?' '+((m/10|0)+1):'');
+function tema(m){const[,a]=MUNDOS[m%10];document.documentElement.style.setProperty('--f1',a);$('meta[name=theme-color]').content=a}
 
 /* ---------- pantallas ---------- */
 let pant='inicio',apagaFuego=null;
 function pinta(id){pant=id;if(G.skin!==S.id&&hayS(G.skin))ponSkin(G.skin);$$('.pant').forEach(p=>p.hidden=p.id!==id);if(apagaFuego){apagaFuego();apagaFuego=null}
- if(id==='inicio'){tema(0);const n=siguiente(),d=G.dia[hoy()];$('#tJugar').textContent=hechos()>=200?'¡Has completado los 200!':G.curso&&G.curso.tipo==='n'?'Seguir en el nivel '+(G.curso.i+1):'Nivel '+(n+1);
+ if(id==='inicio'){tema(0);const n=siguiente(),d=G.dia[hoy()];$('#tJugar').textContent=hechos()>=NIVELES.length?'¡Has completado los '+NIVELES.length+'!':G.curso&&G.curso.tipo==='n'?'Seguir en el nivel '+(G.curso.i+1):'Nivel '+(n+1);
   $('#tDiario').textContent=d?'Hecho en '+mmss(d[1])+'':(rachaViva()?'Racha de '+rachaViva()+(rachaViva()>1?' días':' día'):'Uno nuevo cada día');
   enciende();mira()}
- C2.chapa();if(id==='niveles')lista();if(id==='logros'){tema(0);C2.logros()};if(id==='ranking'){tema(0);C2.ranking()}}
+ C2.chapa();if(id==='niveles')lista();if(id==='logros'){tema(0);C2.logros()};if(id==='peques')K.pantalla();if(id==='ranking'){tema(0);C2.ranking()}}
 const enciende=()=>{if(apagaFuego)apagaFuego();apagaFuego=pant==='inicio'?llamas($('#heroe'),'saltando',1e12,.75,26):null};
 async function ir(id,antes){const t=$('#telon');SON('toca');await t.animate([{clipPath:'circle(0 at 50% 50%)'},{clipPath:'circle(75% at 50% 50%)'}],{duration:260,easing:'ease-in',fill:'forwards'}).finished;
  cierra();if(antes)antes();pinta(id);if(id==='juego')monta();
@@ -57,8 +60,8 @@ $$('#logo span').forEach((s,i)=>{s.animate([{transform:'translateY(-90vh) rotate
 });
 $('#logo').onpointerdown=e=>{const s=e.target.closest('span');if(!s)return;SON('salto',[...s.parentNode.children].indexOf(s));s.animate([{transform:'none'},{transform:'translateY(-45%) rotate(10deg)'},{transform:'none'}],{duration:380,easing:'ease-out'})};
 $('#heroe').onpointerdown=()=>{SON('baja');const r=$('#heroe').getBoundingClientRect();FX.chispas(r.left+r.width/2,r.bottom,40,COL,20);if(S.blando)SON('boing');$('#heroe').animate(S.blando?[{transform:'none'},{transform:'scale(1.35,.55) translateY(28%)'},{transform:'scale(.78,1.24) translateY(-8%)'},{transform:'scale(1.14,.88)'},{transform:'scale(.95,1.06)'},{transform:'none'}]:[{transform:'none'},{transform:'translateY(-14%) rotate(360deg)'},{transform:'none'}],{duration:950,easing:S.blando?'ease-out':'ease-in-out'})};
-function lista(){const s=siguiente();$('#total').textContent=hechos()+' / 200';
- $('#lista').innerHTML=MUNDOS.map(([n,a],m)=>{let h='';for(let i=m*20;i<m*20+20;i++){const v=G.niv[i],ab=v||i<=s+2;h+=`<button class="niv ${v?'ya':ab?'':'no'} ${i===s?'act':''}" data-n="${i}" ${ab?'':'disabled'} aria-label="Nivel ${i+1}">${i+1}${v?`<span class="est">${estrellas(v[0])}</span>`:''}</button>`}
+function lista(){const s=siguiente();$('#total').textContent=hechos()+' / '+NIVELES.length;
+ $('#lista').innerHTML=Array.from({length:NIVELES.length/20},(_,m)=>{const n=nomMundo(m),a=MUNDOS[m%10][1];let h='';for(let i=m*20;i<m*20+20;i++){const v=G.niv[i],ab=v||i<=s+2;h+=`<button class="niv ${v?'ya':ab?'':'no'} ${i===s?'act':''}" data-n="${i}" ${ab?'':'disabled'} aria-label="Nivel ${i+1}">${i+1}${v?`<span class="est">${estrellas(v[0])}</span>`:''}</button>`}
   const e=Object.entries(G.niv).filter(([i])=>(i/20|0)===m).reduce((x,[,v])=>x+v[0],0);return`<div class="mundo" style="--a:${a};--b:${a}"><h3>${n}<small>${e} de 60 estrellas</small></h3><div class="rej">${h}</div></div>`}).join('');
  $$('.niv').forEach(b=>b.onclick=()=>empieza('n',+b.dataset.n));const a=$('.niv.act');if(a)a.scrollIntoView({block:'center'})}
 
@@ -67,22 +70,22 @@ let P=null,oc=true,celdas=[],U=[],tam=40,hist=[],pistaAct=null,ultFrase=0;
 function empieza(tipo,i){const d=tipo==='d',c=d?G.cursoD:G.curso,a=d&&G.acum&&G.acum.i===i?G.acum:{ay:0,f:0,t:0};P=c&&c.tipo===tipo&&c.i===i&&c.v>0?c:{tipo,i,m:'',v:3,p:3,ay:a.ay,f:a.f,t:a.t};ir('juego')}
 /* en el reto del día, repetir no borra ni el tiempo ni los fallos */
 const suelta1=()=>{if(P.tipo==='d'){G.cursoD=null;if(!G.dia[hoy()])G.acum={i:P.i,ay:P.ay,f:P.f,t:P.t}}else G.curso=null;guarda()};
-function monta(){const dos=P.tipo==='2',cod=dos?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
- if(P.m.length!==cod.length)P.m='.'.repeat(cod.length);P.e=[...P.m];/* . vacío, x tachada, a tachada sola, m error, L Lucas */
- hist=[];pistaAct=null;oc=true;U=Motor.unidades(P.n,P.reg);tema(P.tipo==='n'?P.i/20|0:dos?4:1);
- $('.tit').hidden=$('#vidas').hidden=$('.herr').hidden=dos;$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras button').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
- $('#nivTit').textContent=P.tipo==='n'?'Nivel '+(P.i+1):'Reto del día';$('#reloj').textContent=mmss(P.t);vidas();$('#nPistas').textContent=P.p;
+function monta(){const dos=P.tipo==='2',pq=P.tipo==='k',cod=dos||pq?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);if(!pq)P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
+ if(P.m.length!==cod.length)P.m='.'.repeat(cod.length);P.e=[...P.m];if(pq)K.lista();/* . vacío, x tachada, a tachada sola, m error, L Lucas */
+ hist=[];pistaAct=null;oc=true;U=Motor.unidades(P.n,P.reg);tema(P.tipo==='n'?P.i/20|0:pq?(P.i/10|0)*2%9:dos?4:1);
+ $('.tit').hidden=dos;$('#vidas').hidden=$('.herr').hidden=dos||pq;$('.hk').hidden=!pq;$('#reloj').hidden=pq;$('#celdas').classList.toggle('kk',pq);if(pq)K.voz();if(dos)VOZ.pinta();$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras [data-cara]').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
+ $('#nivTit').textContent=P.tipo==='n'||pq?'Nivel '+(P.i+1):'Reto del día';$('#reloj').textContent=mmss(P.t);vidas();$('#nPistas').textContent=P.p;
  const N=P.n;$('#celdas').style.gridTemplate=`repeat(${N},1fr)/repeat(${N},1fr)`;$('#celdas').innerHTML=P.e.map((_,k)=>`<button class="cel" data-k="${k}" tabindex="${k?-1:0}"></button>`).join('');celdas=$$('.cel');
  losas();mide();P.e.forEach((v,k)=>dibuja(k));
  const gs=$$('.losa'),orden=gs.map((g,i)=>i).sort(()=>Math.random()-.5);
  orden.forEach((g,i)=>{gs[g].animate([{transform:'translateY(-120vh) rotate(8deg)'},{transform:'none',offset:.62},{transform:'translateY(-3%)',offset:.78},{transform:'none'}],{duration:620,delay:240+i*60,fill:'backwards',easing:'ease-in'});setTimeout(()=>{if(pant==='juego')SON('losa',i)},620+i*60)});
  celdas.forEach(c=>c.animate([{opacity:0},{opacity:1}],{duration:200,delay:800+gs.length*60,fill:'backwards'}));
- coach('quieto');dice(dos?'¡El mismo tablero para los dos! +1 por acierto, −1 por fallo.':P.tipo==='n'&&P.i<3?['Toca una casilla para tacharla. Toca dos veces seguidas para aparcar a un '+S.personaje+'.','Un '+S.personaje+' por fila, por columna y por color. ¡Y no se pueden tocar!','Empieza por el color más pequeño: tiene menos sitios posibles.'][P.i]:P.tipo==='d'?'El reto de hoy. ¡Mismo tablero para todo el mundo!':['¿Dónde aparcamos hoy?','Busca primero el color más pequeño.','Con calma, que siempre hay una pista lógica.'][P.i%3]);
- setTimeout(()=>{if(dos)return D2.cuenta();oc=false;if(!G.tut)como(true)},900+gs.length*60)}
+ coach('quieto');dice(pq?'¡Allá vamos!':dos?'¡El mismo tablero para los dos! +1 por acierto, −1 por fallo.':P.tipo==='n'&&P.i<3?['Toca una casilla para tacharla. Toca dos veces seguidas para aparcar a un '+S.personaje+'.','Un '+S.personaje+' por fila, por columna y por color. ¡Y no se pueden tocar!','Empieza por el color más pequeño: tiene menos sitios posibles.'][P.i]:P.tipo==='d'?'El reto de hoy. ¡Mismo tablero para todo el mundo!':['¿Dónde aparcamos hoy?','Busca primero el color más pequeño.','Con calma, que siempre hay una pista lógica.'][P.i%3]);
+ setTimeout(()=>{if(dos)return D2.cuenta();if(pq)return pant==='juego'&&P.tipo==='k'&&K.arranca();oc=false;if(!G.tut)como(true)},900+gs.length*60)}
 /* cada color es una sola losa con grosor, en su propia capa para que se mueva fluido */
 function losas(){const N=P.n,r=P.reg,u=100,z=5,R=(x,y,w,h,q=24)=>`M${x+q} ${y}h${w-2*q}a${q} ${q} 0 0 1 ${q} ${q}v${h-2*q}a${q} ${q} 0 0 1-${q} ${q}h-${w-2*q}a${q} ${q} 0 0 1-${q}-${q}v-${h-2*q}a${q} ${q} 0 0 1 ${q}-${q}z`;
- let h='';for(let g=0;g<N;g++){let f='',hu='';for(let k=0;k<N*N;k++)if(r[k]===g){const x=k%N*u,y=(k/N|0)*u,d=k%N<N-1&&r[k+1]===g,b=k+N<N*N&&r[k+N]===g,l=u-2*z;f+=R(x+z,y+z,l,l);if(d)f+=R(x+z,y+z,l+u,l);if(b)f+=R(x+z,y+z,l,l+u);if(d&&b&&r[k+N+1]===g)f+=R(x+u-30,y+u-30,60,60,1);hu+=S.hueco==='boton'?`M${x+20} ${y+46}a30 30 0 1 0 60 0a30 30 0 1 0-60 0z`:R(x+13,y+13,74,74,S.hueco==='redondo'?37:18)}
-  const p=`<path d="${f}"/>`;h+=`<svg class="losa" data-g="${g}" style="--c:${COL[g]}" viewBox="0 0 ${N*u} ${N*u}"><g class="sombra" transform="translate(0 20)">${p}</g><g class="canto" transform="translate(0 10)">${p}</g><g class="cara">${p}</g><g class="hsom" transform="translate(0 7)"><path d="${hu}"/></g><g class="hueco"><path d="${hu}"/></g><path class="luz" d="${f}"/></svg>`}
+ let h='';for(let g=0;g<N&&r.includes(g);g++){let f='',hu='';for(let k=0;k<N*N;k++)if(r[k]===g){const x=k%N*u,y=(k/N|0)*u,d=k%N<N-1&&r[k+1]===g,b=k+N<N*N&&r[k+N]===g,l=u-2*z;f+=R(x+z,y+z,l,l);if(d)f+=R(x+z,y+z,l+u,l);if(b)f+=R(x+z,y+z,l,l+u);if(d&&b&&r[k+N+1]===g)f+=R(x+u-30,y+u-30,60,60,1);hu+=S.hueco==='boton'?`M${x+20} ${y+46}a30 30 0 1 0 60 0a30 30 0 1 0-60 0z`:R(x+13,y+13,74,74,S.hueco==='redondo'?37:18)}
+  const p=`<path d="${f}"/>`;h+=`<svg class="losa" data-g="${g}" style="--c:${P.tono&&!P.colores?P.tono:COL[g]}" viewBox="0 0 ${N*u} ${N*u}"><g class="sombra" transform="translate(0 20)">${p}</g><g class="canto" transform="translate(0 10)">${p}</g><g class="cara">${p}</g><g class="hsom" transform="translate(0 7)"><path d="${hu}"/></g><g class="hueco"><path d="${hu}"/></g><path class="luz" d="${f}"/></svg>`}
  $('#losas').innerHTML=h;$$('.losa').forEach((e,g)=>{let x=0,y=0,c=0;r.forEach((q,k)=>{if(q===g){x+=k%N+.5;y+=(k/N|0)+.5;c++}});e.style.transformOrigin=`${x/c/N*100}% ${y/c/N*100}%`})}
 const destello=(g,f=.55,ms=600)=>g.querySelector('.luz').animate([{opacity:f},{opacity:0}],{duration:ms});
 function mide(){if(!P)return;const h=innerWidth>=innerHeight&&innerWidth>=640,a=$('#zonaTab');$('#tab').style.width=$('#tab').style.height='10px';
@@ -95,15 +98,15 @@ function dibuja(k,ret=0){const c=celdas[k],v=P.e[k];c.innerHTML=v==='L'?`<img sr
  c.setAttribute('aria-label',`Fila ${(k/P.n|0)+1}, columna ${k%P.n+1}, color ${P.reg[k]+1}, ${v==='L'?'Lucas':v==='.'?'vacía':'tachada'}`)}
 const centro=k=>{const r=celdas[k].getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.bottom]};
 const puestos=()=>P.e.flatMap((v,k)=>v==='L'?[k]:[]);
-function salva(){if(P.tipo==='2')return;P.m=P.e.join('');const{tipo,i,m,v,p,ay,f,t}=P;G[tipo==='d'?'cursoD':'curso']={tipo,i,m,v,p,ay,f,t};guarda()}
+function salva(){if(P.tipo==='2'||P.tipo==='k')return;P.m=P.e.join('');const{tipo,i,m,v,p,ay,f,t}=P;G[tipo==='d'?'cursoD':'curso']={tipo,i,m,v,p,ay,f,t};guarda()}
 function vidas(rota){$('#vidas').setAttribute('aria-label',P.v+' '+S.vida.varias+' de 3');$('#vidas').innerHTML=[0,1,2].map(i=>VIDA[S.vida.dibujo](i<P.v).replace('class="@"',`class="${i<P.v?'':'gast'}" style="${i===P.v&&rota?'':'animation:none'}"`)).join('')}
 let coachT;function coach(p,ms){const c=$('#coach');c.src=img(p);clearTimeout(coachT);if(p!=='quieto')c.animate([{transform:'none'},{transform:'scale(1.12,.88)'},{transform:'translateY(-12%) scale(.94,1.08)'},{transform:'none'}],{duration:420});if(ms)coachT=setTimeout(()=>c.src=img('quieto'),ms)}
 function dice(t,ap){$('#frase').textContent=t;$('#bAplica').hidden=!ap;$('#bocadillo').animate([{scale:.94},{scale:1}],{duration:220,easing:'cubic-bezier(.2,2,.4,1)'})}
 function limpiaPista(){pistaAct=null;$('#bAplica').hidden=true;celdas.forEach(c=>c.classList.remove('foco','quita'))}
 const vista=k=>puestos().some(l=>Motor.ve(P.n,P.reg,l,k));
-function tacha(k,v){if('Lm'.includes(P.e[k])||(P.e[k]==='x')===v)return false;if(P.e[k]==='a')return false;if(P.tipo==='2'){P.q[k]=D2.yo;D2.tacha(k,v)}hist.push([k,P.e[k]]);if(hist.length>300)hist.shift();P.e[k]=v?'x':'.';dibuja(k);SON(v?'x':'quita');return true}
+function tacha(k,v){if(P.tipo==='k')return false;if('Lm'.includes(P.e[k])||(P.e[k]==='x')===v)return false;if(P.e[k]==='a')return false;if(P.tipo==='2'){P.q[k]=D2.yo;D2.tacha(k,v)}hist.push([k,P.e[k]]);if(hist.length>300)hist.shift();P.e[k]=v?'x':'.';dibuja(k);SON(v?'x':'quita');return true}
 
-function pon(k){if(oc||P.e[k]==='L')return;if(P.tipo==='2')return D2.pon(k);if(P.e[k]==='m'||vista(k)){choca(k,false);return}
+function pon(k){if(P.tipo==='k')return K.toca(k);if(oc||P.e[k]==='L')return;if(P.tipo==='2')return D2.pon(k);if(P.e[k]==='m'||vista(k)){choca(k,false);return}
  if(pistaAct)limpiaPista();if(!P.sol.has(k)){fallo(k);return}coloca(k)}
 function coloca(k){const dos=P.tipo==='2';P.e[k]='L';hist=hist.filter(h=>h[0]!==k);dibuja(k);const n=puestos().length,im=celdas[k].firstChild,fin=n===P.n;if(fin)oc=true;const yoP=P;
  celdas[k].style.zIndex=5;im.src=img('saltando',1);SON('baja');vib(12);
@@ -113,8 +116,8 @@ function coloca(k){const dos=P.tipo==='2';P.e[k]='L';hist=hist.filter(h=>h[0]!==
   if(S.blando){SON('boing');im.animate([{transform:'scale(1.7,.38)'},{transform:'scale(.72,1.36) translateY(-8%)'},{transform:'scale(1.3,.74)'},{transform:'scale(.88,1.14)'},{transform:'scale(1.08,.94)'},{transform:'none'}],{duration:900,easing:'ease-out'})}else im.animate([{transform:'scale(1.35,.62)'},{transform:'scale(.86,1.2) translateY(-10%)'},{transform:'scale(1.08,.93)'},{transform:'none'}],{duration:480,easing:'ease-out'});
   FX.humo(x,b-tam*.12,tam);FX.onda(x,y,tam*1.7,'#fff');FX.chispas(x,y,tam*.8,[c,'#fff'],14);SON('pon',n-1);vib(25);
   const g=$$('.losa')[P.reg[k]];g.animate([{transform:'none'},{transform:'translateY(1%) scale(.97)'},{transform:'scale(1.03)'},{transform:'none'}],{duration:420});destello(g);
-  if(G.tacha||dos){const R=k/P.n|0,Q=k%P.n;P.e.forEach((v,j)=>{if(v==='.'&&Motor.ve(P.n,P.reg,k,j)){P.e[j]='a';dibuja(j,60*Math.max(Math.abs((j/P.n|0)-R),Math.abs(j%P.n-Q)))}})}
-  if(fin)gana();else if(dos)coach(P.q[k]===D2.yo?'celebrando':'serio',1300);else{salva();if(n===P.n-1||(n===1?G.tacha||P.tipo!=='n'||P.i>2:Math.random()<.35)){coach('celebrando',1300);dice(n===P.n-1?'¡Solo falta uno!':['¡Aterrizaje perfecto!','¡Ahí, clavado!','¡Bien visto!','¡Ese era su sitio!'][n%4])}else if(!G.tacha&&P.tipo==='n'&&P.i<3)dice('Ahora tacha su fila, su columna, su color y lo que tiene pegado.');else dice('Quedan '+(P.n-n)+' por aparcar.')}},335)}
+  if((G.tacha||dos)&&P.tipo!=='k'){const R=k/P.n|0,Q=k%P.n;P.e.forEach((v,j)=>{if(v==='.'&&Motor.ve(P.n,P.reg,k,j)){P.e[j]='a';dibuja(j,60*Math.max(Math.abs((j/P.n|0)-R),Math.abs(j%P.n-Q)))}})}
+  if(fin)gana();else if(P.tipo==='k')K.tras(k);else if(dos)coach(P.q[k]===D2.yo?'celebrando':'serio',1300);else{salva();if(n===P.n-1||(n===1?G.tacha||P.tipo!=='n'||P.i>2:Math.random()<.35)){coach('celebrando',1300);dice(n===P.n-1?'¡Solo falta uno!':['¡Aterrizaje perfecto!','¡Ahí, clavado!','¡Bien visto!','¡Ese era su sitio!'][n%4])}else if(!G.tacha&&P.tipo==='n'&&P.i<3)dice('Ahora tacha su fila, su columna, su color y lo que tiene pegado.');else dice('Quedan '+(P.n-n)+' por aparcar.')}},335)}
 /* casilla que ya está vigilada por otro Lucas: se avisa y no gasta batería */
 function choca(k){const q=puestos().filter(l=>Motor.ve(P.n,P.reg,l,k));SON('no');vib(30);celdas[k].animate([{translate:'0'},{translate:'-6px'},{translate:'6px'},{translate:'0'}],{duration:200});
  q.forEach(l=>{const i=celdas[l].querySelector('img');i&&i.animate([{transform:'none'},{transform:'translateY(-24%)'},{transform:'none'}],{duration:320,easing:'ease-out'})});dice(q.length?'Ahí no puede ser: ya vigila ese '+S.personaje+'. Este no cuenta como fallo.':'Ahí ya hemos probado y no era.')}
@@ -129,7 +132,7 @@ function estropea(k){const dos=P.tipo==='2',mio=!dos||P.q[k]===D2.yo,yoP=P;P.e[k
 /* ---------- dedos ---------- */
 let D=null,ult={k:-1,t:0};const T=$('#tab');
 const enCelda=e=>{const r=T.getBoundingClientRect(),x=(e.clientX-r.left)/tam|0,y=(e.clientY-r.top)/tam|0;return e.clientX<r.left||e.clientY<r.top||x>=P.n||y>=P.n?-1:y*P.n+x};
-T.addEventListener('pointerdown',e=>{if(oc||D||e.button)return;const k=enCelda(e);if(k<0)return;e.preventDefault();celdas[k].focus({preventScroll:true});const t=performance.now();
+T.addEventListener('pointerdown',e=>{if(oc||D||e.button)return;const k=enCelda(e);if(k<0)return;e.preventDefault();celdas[k].focus({preventScroll:true});if(P.tipo==='k'){K.toca(k);return}const t=performance.now();
  if(ult.k===k&&t-ult.t<380){ult.k=-1;pon(k);return}ult={k,t};
  if(P.e[k]==='L'){if(S.blando){SON('boing');celdas[k].firstChild.animate([{transform:'none'},{transform:'scale(1.5,.5)'},{transform:'scale(.85,1.2)'},{transform:'scale(1.08,.94)'},{transform:'none'}],{duration:620,easing:'ease-out'})}else celdas[k].firstChild.animate([{transform:'none'},{transform:'translateY(-26%) rotate(-8deg)'},{transform:'none'}],{duration:340,easing:'ease-out'});SON('salto',puestos().indexOf(k));return}
  try{T.setPointerCapture(e.pointerId)}catch(_){}
@@ -155,7 +158,7 @@ $('#bReinicia').onclick=()=>{if(oc)return;abre(`<h2>¿Empezar de cero?</h2><p>Se
 function repite(){const{tipo,i}=P;suelta1();empieza(tipo,i)}
 
 /* ---------- final ---------- */
-async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)suelta1();const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let nl='';let mejor=false;
+async function gana(){oc=true;const dos=P.tipo==='2'||P.tipo==='k';if(P.tipo==='k'){K.calla();celdas.forEach(c=>c.classList.remove('luzk','apag','brilla'))}if(!dos)suelta1();const L=puestos(),est=Math.max(1,3-P.f-Math.min(P.ay,2)),yo=P;let nl='';let mejor=false;
  if(P.tipo==='n'){const a=G.niv[P.i];mejor=!a||P.t<a[1];G.niv[P.i]=[Math.max(est,a?a[0]:0),a?Math.min(a[1],P.t):P.t]}
  else if(!dos&&!G.dia[hoy()]){G.dia[hoy()]=[est,P.t,P.f,P.ay];G.acum=null}
  if(!dos){nl=C2.nuevos();C2.sube()}guarda();const sigo=()=>pant==='juego'&&P===yo;coach('celebrando');dice('¡TODOS APARCADOS!');
@@ -165,9 +168,9 @@ async function gana(){oc=true;const dos=P.tipo==='2';if(!dos)suelta1();const L=p
  await espera(420);if(!sigo())return;SON('despega');vib([30,30,30,30,200]);$('#tab').classList.add('tiembla');
  L.forEach((k,i)=>{const im=celdas[k].querySelector('img');llamas(im,'celebrando',1900,1.8,60);const[x,,b]=centro(k);FX.humo(x,b,tam,7);
   im.animate([{transform:'none'},{transform:'translateY(6%) scale(1.12,.88)',offset:.18},{transform:`translateY(-${innerHeight*1.25}px) rotate(${(i%2?1:-1)*7}deg)`}],{duration:1250,delay:i*70,easing:'cubic-bezier(.6,0,.9,.5)',fill:'forwards'})});
- await espera(1150);if(!sigo())return;if(dos)return D2.activo&&D2.final();SON('gana');FX.confeti(innerWidth*.15,innerHeight*.75,70,COL);FX.confeti(innerWidth*.85,innerHeight*.75,70,COL);await espera(350);if(!sigo())return;
- const n=P.tipo==='n',ult=n&&P.i>=199,m=n&&P.i%20===19&&!ult;
- abre(`<img class="lucas" src="${img('celebrando')}" alt=""><h2>${ult?'¡LOS 200 COMPLETADOS!':m?'¡'+MUNDOS[P.i/20|0][0]+' superado!':n?'¡Nivel '+(P.i+1)+' superado!':'¡Reto del día hecho!'}</h2><div class="grandes">${estrellas(est)}</div>
+ await espera(1150);if(!sigo())return;if(P.tipo==='k')return K.final();if(dos)return D2.activo&&D2.final();SON('gana');FX.confeti(innerWidth*.15,innerHeight*.75,70,COL);FX.confeti(innerWidth*.85,innerHeight*.75,70,COL);await espera(350);if(!sigo())return;
+ const n=P.tipo==='n',ult=n&&P.i>=NIVELES.length-1,m=n&&P.i%20===19&&!ult;
+ abre(`<img class="lucas" src="${img('celebrando')}" alt=""><h2>${ult?'¡LOS '+NIVELES.length+' COMPLETADOS!':m?'¡'+nomMundo(P.i/20|0)+' superado!':n?'¡Nivel '+(P.i+1)+' superado!':'¡Reto del día hecho!'}</h2><div class="grandes">${estrellas(est)}</div>
  <div class="datos"><span><b>${mmss(P.t)}</b>${n&&mejor?'mejor tiempo':'tiempo'}</span>${n?`<span><b>${mmss(G.niv[P.i][1])}</b>récord</span>`:`<span><b>${rachaViva()}</b>${rachaViva()===1?'día seguido':'días seguidos'}</span>`}</div>
  ${est<3?`<p>${P.f?'Sin fallos':'Sin pistas'} te llevas las 3 estrellas.</p>`:'<p>Perfecto: sin fallos y sin pistas.</p>'}
  ${nl}${n?'':'<button class="btn oro" id="pR">Ver el ranking de hoy</button>'}${!G.ses&&(!n||P.i%5===4)?'<button class="enl" id="pE">Entra para guardar tu progreso y salir en el ranking</button>':''}${n&&!ult?'<button class="btn oro grande" id="pS"><b>SIGUIENTE</b></button>':''}<div class="fila"><button class="btn claro" id="pI">Inicio</button><button class="btn claro" id="pC">Compartir</button>${n?'<button class="btn claro" id="pO">Repetir</button>':''}</div>`,true);
@@ -186,7 +189,7 @@ function como(primera,dos,vuelve){G.tut=1;guarda();const n=S.personaje;
  ${dos?`<div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Los dos jugáis <b>el mismo tablero a la vez</b>. Las reglas son las mismas que con un jugador.</p></div>
  <div class="regla"><div class="ptsr"><b>+1</b><b class="neg">−1</b></div><p>Quien aparca a un ${n} se lleva <b>un punto</b>. Si fallas, <b>pierdes un punto</b>, y puedes quedarte en negativo.</p></div>
  <div class="regla">${mini([5,5,5,5,5,5,5,5,5],[],[0,4],[2,6])}<p>Ves lo que tacha el otro: <b>lo tuyo en oscuro y lo suyo en blanco</b>. ¡Ojo, puede tachar mal para despistarte!</p></div>
- <p>Uno pulsa <b>A dobles › Crear partida</b> y el otro escanea el QR. Al llenar el tablero gana quien tenga más puntos. No hay pistas ni ${S.vida.varias}.</p>`:
+ <p>Uno pulsa <b>A dobles › Crear partida</b> y el otro escanea el QR. Al llenar el tablero gana quien tenga más puntos. No hay pistas ni ${S.vida.varias}.</p><p>Si los dos encendéis el <b>altavoz</b>, podéis hablar mientras jugáis.</p>`:
  `<div class="regla">${mini([5,5,5,5,5,5,5,5,5],[1],[0,2,4,7])}<p>Un solo ${n} en cada <b>fila</b> y en cada <b>columna</b>.</p></div>
  <div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Un solo ${n} en cada <b>color</b>.</p></div>
  <div class="regla">${mini([2,2,2,2,2,2,2,2,2],[4],[0,1,2,3,5,6,7,8])}<p>No se pueden <b>tocar</b>, ni en diagonal.</p></div>
@@ -215,11 +218,12 @@ function compartir(t){t=(typeof t==='string'?t:'¿Eres capaz de aparcar a todos 
 $$('[data-a]').forEach(b=>b.onclick=()=>{SON('toca');({instalar,compartir,ajustes})[b.dataset.a]()});
 $$('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 $('#bJugar').onclick=()=>{const c=G.curso;empieza('n',c&&c.tipo==='n'&&c.v>0?c.i:siguiente())};
-$('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras button').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));
+$('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras [data-cara]').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));$('#bHablar').onclick=()=>VOZ.cambia();
+$('#bPeques').onclick=()=>ir('peques');$('#kJ').onclick=()=>K.seguir();$('#kAl').onclick=()=>{SON('toca');K.album()};$('#kR').onclick=()=>K.repite();$('#kN').onclick=()=>{if(!oc)K.empieza(P.i)};$$('.bVoz').forEach(b=>b.onclick=()=>K.cambiaVoz());
 $('#bDiario').onclick=()=>G.dia[hoy()]?ir('ranking',()=>C2.cual('reto')):empieza('d',numDia());
 $('#bRanking').onclick=()=>ir('ranking');$('#bLogros').onclick=()=>ir('logros');$('#bCuenta').onclick=()=>{SON('toca');G.ses?C2.perfil():C2.acceso()};$$('#rkPest button').forEach(b=>b.onclick=()=>{SON('toca');C2.cual(b.dataset.c)});
 $('#bNiveles').onclick=()=>ir('niveles');$('#bComo').onclick=()=>{SON('toca');como()};
-$('#bAtras').onclick=()=>{if(P.tipo==='2')return D2.salir();if(oc&&$('#panel').hidden&&puestos().length===P.n)return;if(P.v>0&&puestos().length<P.n)salva();ir(P.tipo==='n'?'niveles':'inicio')};
+$('#bAtras').onclick=()=>{if(P.tipo==='k'){K.calla();return ir('peques')}if(P.tipo==='2')return D2.salir();if(oc&&$('#panel').hidden&&puestos().length===P.n)return;if(P.v>0&&puestos().length<P.n)salva();ir(P.tipo==='n'?'niveles':'inicio')};
 setInterval(()=>{if(pant==='juego'&&P&&!oc&&!document.hidden&&$('#panel').hidden){P.t++;$('#reloj').textContent=mmss(P.t);if(P.t%5===0)salva();
  const l=puestos();if(l.length&&P.t%4===0){const i=celdas[l[Math.random()*l.length|0]].querySelector('img');i&&i.animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(7deg)'},{transform:'none'}],{duration:600})}}},1000);
 /* se actualiza solo, nunca a mitad de partida */
