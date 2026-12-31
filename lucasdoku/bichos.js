@@ -1,36 +1,12 @@
-/* LUCASDOKU · los 60 bichos gamberros del Modo Peques, dibujados con código. bicho(i) devuelve su SVG; cada 10 sale un jefe con corona. */
-const BICHOS='Mocorro Babosín Pelusón Tragabotas Rascachín Gruñete Pringoso Cosquillón Zampabollos|Rey Mocazo|Pestuzo Ronquín Patapof Birlón Chafardo Lenguado Tufillo Garrapín Mordisquín|Reina Babosa|Churretón Eructón Pelopincho Tresojos Pantufo Berrinche Chinchón Despistín Saltarín|Rey Pelambres|Gomoso Travieso Bostezo Cascarrás Fisgón Trompico Glotón Pegajín Zumbón|Reina Pringue|Tembleque Cuernines Ojazos Barrigón Rebotín Sustito Melenas Dentolín Calambre|Rey Cosquillas|Liantón Chapotín Gurrumino Orejotas Batiburrillo Tuercebotas Cascabel Remolón Trastolillo|Emperador Moco'.split('|').flatMap(x=>/^(Rey|Reina|Emp)/.test(x)?[x]:x.split(' '));
+/* LUCASDOKU · los 60 bichos del Modo Peques: 9 familias y 3 jefes (bichos/<familia>/), con otro nombre y otro color en cada mundo.
+   Las caras salen de una tira de 4 con herramientas/bichos.py. */
 const bicho=(()=>{
- const TI='#1d1030',C=[['#8be04e','#3f9a2b','#dcffb0','#ff6fae'],['#b07bff','#6a35c9','#ead9ff','#ffd23f'],['#ff8a3d','#c94d12','#ffe0b8','#3fd0e8'],['#3fd0e8','#1583ad','#d2f8ff','#ff7a5c'],['#ff6fae','#c52e77','#ffd9ea','#8be04e'],['#ffd23f','#cf8a0c','#fff5c2','#8f5bff'],['#5b8dff','#2a4fc4','#d6e3ff','#ffb03a'],['#ff5f5f','#b32338','#ffd0cb','#4fe0b0'],['#35d29a','#0f8662','#cdffe9','#ffcf3a'],['#c9864f','#7c4720','#ffe3c2','#6fd6ff']];
- const CU=[
-  'M34 172C18 118 38 54 100 52C162 54 182 118 166 172Q152 191 137 175Q119 193 100 177Q81 193 63 175Q48 191 34 172Z',
-  (()=>{let d='';for(let i=0;i<36;i++){const a=i*Math.PI/18,r=i%2?63:77;d+=(i?'L':'M')+(100+r*Math.cos(a)*1.02).toFixed(1)+' '+(116+r*Math.sin(a)*.92).toFixed(1)}return d+'Z'})(),
-  'M58 54H142Q166 54 166 78V154Q166 178 142 178H58Q34 178 34 154V78Q34 54 58 54Z',
-  'M100 40C140 40 150 82 150 120C150 162 134 181 100 181C66 181 50 162 50 120C50 82 60 40 100 40Z',
-  'M100 46C126 46 134 78 152 106C178 148 162 181 100 181C38 181 22 148 48 106C66 78 74 46 100 46Z',
-  'M60 70C70 44 118 40 132 64C164 60 182 96 164 118C184 146 158 182 128 174C110 188 86 186 74 174C42 180 18 148 38 120C18 94 34 66 60 70Z'];
- const T=`stroke="${TI}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"`;
- let id=0;
- return(i,cl='')=>{const c=C[(i*7+(i/10|0)*3)%10],f=(i*5+(i/6|0))%6,jefe=i%10===9,oj=[2,1,3,2,2,1,3][(i*3+(i/7|0))%7],ad=(i*2+(i/5|0))%5,man=i%3,g='b'+ ++id,ys=f===3?92:104,top=[52,42,54,40,46,48][f];
-  const pies=f?`<path d="M72 172v16h-16M128 172v16h16" fill="none" stroke="${TI}" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/><path d="M72 172v16h-16M128 172v16h16" fill="none" stroke="${c[1]}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`:'';
-  const bx=f===3?54:38,brazo=(x,s)=>`<g class="br${s<0?' iz':''}" style="transform-origin:${x}px 130px"><path d="M${x} 130q${s*24} 4 ${s*28} -20" fill="none" stroke="${TI}" stroke-width="21" stroke-linecap="round"/><path d="M${x} 130q${s*24} 4 ${s*28} -20" fill="none" stroke="${c[0]}" stroke-width="10" stroke-linecap="round"/></g>`;
-  const t=top+8,ador=[`<path d="M68 ${t+10}Q46 ${t-10} 54 ${t-34}Q78 ${t-24} 86 ${t+2}ZM132 ${t+10}Q154 ${t-10} 146 ${t-34}Q122 ${t-24} 114 ${t+2}Z" fill="${c[3]}" ${T}/>`,
-   `<path d="M84 ${t+4}Q78 ${t-20} 64 ${t-26}M116 ${t+4}Q122 ${t-20} 136 ${t-26}" fill="none" ${T}/><circle cx="62" cy="${t-27}" r="10" fill="${c[3]}" ${T}/><circle cx="138" cy="${t-27}" r="10" fill="${c[3]}" ${T}/>`,
-   `<ellipse cx="56" cy="${t+8}" rx="17" ry="24" fill="${c[0]}" ${T} transform="rotate(-28 56 ${t+8})"/><ellipse cx="144" cy="${t+8}" rx="17" ry="24" fill="${c[0]}" ${T} transform="rotate(28 144 ${t+8})"/><ellipse cx="57" cy="${t+9}" rx="7" ry="13" fill="${c[3]}" transform="rotate(-28 57 ${t+9})"/><ellipse cx="143" cy="${t+9}" rx="7" ry="13" fill="${c[3]}" transform="rotate(28 143 ${t+9})"/>`,
-   `<path d="M70 ${t+8}L74 ${t-22}L89 ${t-4}L100 ${t-34}L111 ${t-4}L126 ${t-22}L130 ${t+8}Z" fill="${c[3]}" ${T}/>`,
-   `<path d="M98 ${t+4}Q70 ${t-8} 76 ${t-30}Q92 ${t-26} 98 ${t-10}Q100 ${t-34} 122 ${t-32}Q126 ${t-10} 102 ${t+4}Z" fill="${c[3]}" ${T}/>`][ad];
-  const corona=jefe?`<path d="M62 ${t+2}L54 ${t-34}L78 ${t-16}L100 ${t-42}L122 ${t-16}L146 ${t-34}L138 ${t+2}Z" fill="#ffc93c" ${T}/><circle cx="100" cy="${t-10}" r="6" fill="#ff4f6d"/><circle cx="78" cy="${t-7}" r="4" fill="#3fd0e8"/><circle cx="122" cy="${t-7}" r="4" fill="#3fd0e8"/>`:'';
-  const pint=man===0?[[62,150,8],[140,146,10],[134,80,6]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c[1]}" opacity=".5"/>`).join(''):man===1?`<path d="M46 118h16M44 136h20M154 118h-16M156 136h-20" stroke="${c[1]}" stroke-width="8" stroke-linecap="round" opacity=".5"/>`:'';
-  const E=oj===1?[[100,ys-4,25]]:oj===2?[[77,ys,18],[123,ys,18]]:[[68,ys+4,13],[100,ys-8,16],[132,ys+4,13]];
-  const ojos=E.map(([x,y,r],j)=>{const m=oj===2?(j?1:-1):0;return`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" ${T}/><g class="pu"><circle cx="${x}" cy="${y+2}" r="${r*.56}" fill="${c[3]}"/><circle cx="${x}" cy="${y+2}" r="${r*.34}" fill="${TI}"/><circle cx="${x-r*.16}" cy="${y-r*.12}" r="${r*.15}" fill="#fff"/></g><path class="ce" d="M${x-r-4} ${y-r*(m<0?1:m>0?.3:.62)}L${x+r+4} ${y-r*(m<0?.3:m>0?1:.62)}" fill="none" stroke="${TI}" stroke-width="9" stroke-linecap="round"/>`}).join('');
-  const pum=E.map(([x,y,r])=>`<path d="M${x-r*.7} ${y-r*.7}L${x+r*.7} ${y+r*.7}M${x+r*.7} ${y-r*.7}L${x-r*.7} ${y+r*.7}" fill="none" stroke="${TI}" stroke-width="8" stroke-linecap="round"/>`).join(''),
-   ale=E.map(([x,y,r])=>`<path d="M${x-r} ${y+r*.4}Q${x} ${y-r*1.2} ${x+r} ${y+r*.4}" fill="none" stroke="${TI}" stroke-width="8" stroke-linecap="round"/>`).join('');
-  const yb=ys+(oj===1?33:30);
-  return`<svg class="bi ${cl}" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="${g}" cx=".38" cy=".25" r=".9"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs>
-  <g class="cu">${pies}${jefe?'':ador}${brazo(bx+4,-1)}${brazo(200-bx-4,1)}<path d="${CU[f]}" fill="url(#${g})" ${T}/>${corona}${pint}<ellipse cx="100" cy="${yb+14}" rx="${f===3?32:44}" ry="26" fill="${c[2]}" opacity=".55"/><path d="M${f===3?70:62} ${top+34}q8 -16 24 -18" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".6"/>
-  <g class="oj">${ojos}</g><g class="pum">${pum}</g><g class="ale">${ale}</g>
-  <g class="b1"><path d="M72 ${yb+4}Q100 ${yb+26} 128 ${yb+4}" fill="none" ${T}/><path d="M80 ${yb+9}l5 13l7 -8zM120 ${yb+9}l-5 13l-7 -8z" fill="#fff" stroke="${TI}" stroke-width="3" stroke-linejoin="round"/></g>
-  <g class="b2"><path d="M66 ${yb}H134Q132 ${yb+38} 100 ${yb+38}Q68 ${yb+38} 66 ${yb}Z" fill="#6b1230" ${T}/><path d="M80 ${yb+33}Q100 ${yb+16} 120 ${yb+33}Q100 ${yb+40} 80 ${yb+33}Z" fill="#ff6f8f"/><path d="M76 ${yb+2}l6 11l7 -11zM111 ${yb+2}l7 11l6 -11z" fill="#fff"/></g>
-  <ellipse class="b3" cx="100" cy="${yb+15}" rx="12" ry="14" fill="#6b1230" ${T}/></g></svg>`}
-})();
+ const FAM=[['moco',82,'Mocorro Babosín Pringoso Gomoso Pegajín Churretón'],['pelo',24,'Pelusón Despistín Melenas Greñudo Rascachín Barbucho'],['seta',282,'Tresojos Fisgón Lunarete Ojazos Setón Trompico'],['boca',0,'Tragabotas Bocazas Eructón Glotón Tragasopas Zampatodo'],['piedra',220,'Cuernines Gruñete Pedrusco Barrigón Cascarrás Berrinche'],['pulpo',172,'Chapotín Ventosín Tintero Liantón Cosquillón Enredoso'],['murci',328,'Orejotas Colmillín Birlón Sustito Chinchón Remolón'],['cactus',125,'Pelopincho Pinchín Florindo Puntiagudo Rascaplantas Pinchaglobos'],['donut',48,'Zampabollos Migajas Azucarín Rosquillón Virutas Mordisquín']];
+ const JEFE=[['rey',135,0,'Rey Mocazo'],['reina',285,0,'Reina Babosa'],['rey',135,95,'Rey Pringue'],['reina',285,200,'Reina Pegajosa'],['rey',135,215,'Rey Cosquillas'],['emperador',228,0,'Emperador Moco']],GIRO=[0,60,205,120,265,320],PASO=[1,2,4,5,7,8];
+ const F=i=>{const w=i/10|0,p=i%10;if(p===9)return JEFE[w];const f=FAM[(p*PASO[w]+w)%9];return[f[0],f[1],GIRO[w],f[2].split(' ')[w]]};
+ const im=(f,c,p)=>`<img class="c-${c}" src="bichos/${f[0]}/${c}${p?'_p':''}.webp" alt="" draggable="false"${f[2]?` style="filter:hue-rotate(${f[2]}deg) saturate(1.25) brightness(1.14)"`:''}>`;
+ /* mini: una sola cara pequeña, para el mapa y el álbum */
+ const b=(i,cl='',mini)=>{const f=F(i);return`<div class="bi ${cl} ${mini?'mini':''}" aria-hidden="true"><div class="cu">${mini?im(f,cl==='feliz'?'feliz':'normal',1):['normal','rie','golpe','feliz'].map(c=>im(f,c)).join('')}</div></div>`};
+ b.nombre=i=>F(i)[3];b.color=(i,l=48)=>`hsl(${(F(i)[1]+F(i)[2])%360} 78% ${l}%)`;return b})();
+const BICHOS=Array.from({length:60},(_,i)=>bicho.nombre(i));
 const MOCO=(c,o)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C62 2 68 16 78 18C94 20 92 36 90 46C100 58 90 74 78 74C76 92 66 98 62 80C54 86 48 84 44 78C40 100 28 98 28 78C10 80 4 64 12 52C2 38 12 22 26 24C32 12 42 6 50 8Z" fill="${c}" stroke="${o}" stroke-width="5" stroke-linejoin="round"/><path d="M28 36q6 -12 20 -12" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/><circle cx="66" cy="44" r="6" fill="#fff" opacity=".45"/><circle cx="42" cy="58" r="8" fill="${o}" opacity=".25"/></svg>`;

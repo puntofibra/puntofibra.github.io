@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='10',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='11',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,tacha:0,voz:1,peq:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',skinT:0,ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 if(G.skin==='osito')G.skin='gatito';
@@ -67,7 +67,7 @@ function lista(){const s=siguiente();$('#total').textContent=hechos()+' / '+NIVE
 
 /* ---------- partida ---------- */
 let P=null,oc=true,celdas=[],U=[],tam=40,hist=[],pistaAct=null,ultFrase=0;
-function empieza(tipo,i){const d=tipo==='d',c=d?G.cursoD:G.curso,a=d&&G.acum&&G.acum.i===i?G.acum:{ay:0,f:0,t:0};P=c&&c.tipo===tipo&&c.i===i&&c.v>0?c:{tipo,i,m:'',v:3,p:3,ay:a.ay,f:a.f,t:a.t};ir('juego')}
+function empieza(tipo,i){oc=true;const d=tipo==='d',c=d?G.cursoD:G.curso,a=d&&G.acum&&G.acum.i===i?G.acum:{ay:0,f:0,t:0};P=c&&c.tipo===tipo&&c.i===i&&c.v>0?c:{tipo,i,m:'',v:3,p:3,ay:a.ay,f:a.f,t:a.t};ir('juego')}
 /* en el reto del día, repetir no borra ni el tiempo ni los fallos */
 const suelta1=()=>{if(P.tipo==='d'){G.cursoD=null;if(!G.dia[hoy()])G.acum={i:P.i,ay:P.ay,f:P.f,t:P.t}}else G.curso=null;guarda()};
 function monta(){const dos=P.tipo==='2',pq=P.tipo==='k',cod=dos||pq?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);if(!pq)P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
@@ -224,7 +224,7 @@ $('#bDiario').onclick=()=>G.dia[hoy()]?ir('ranking',()=>C2.cual('reto')):empieza
 $('#bRanking').onclick=()=>ir('ranking');$('#bLogros').onclick=()=>ir('logros');$('#bCuenta').onclick=()=>{SON('toca');G.ses?C2.perfil():C2.acceso()};$$('#rkPest button').forEach(b=>b.onclick=()=>{SON('toca');C2.cual(b.dataset.c)});
 $('#bNiveles').onclick=()=>ir('niveles');$('#bComo').onclick=()=>{SON('toca');como()};
 $('#bAtras').onclick=()=>{if(P.tipo==='k'){K.calla();return ir('peques')}if(P.tipo==='2')return D2.salir();if(oc&&$('#panel').hidden&&puestos().length===P.n)return;if(P.v>0&&puestos().length<P.n)salva();ir(P.tipo==='n'?'niveles':'inicio')};
-setInterval(()=>{if(pant==='juego'&&P&&!oc&&!document.hidden&&$('#panel').hidden){P.t++;$('#reloj').textContent=mmss(P.t);if(P.t%5===0)salva();
+setInterval(()=>{if(pant==='juego'&&P&&P.e&&!oc&&!document.hidden&&$('#panel').hidden){P.t++;$('#reloj').textContent=mmss(P.t);if(P.t%5===0)salva();
  const l=puestos();if(l.length&&P.t%4===0){const i=celdas[l[Math.random()*l.length|0]].querySelector('img');i&&i.animate([{transform:'none'},{transform:'rotate(-7deg)'},{transform:'rotate(7deg)'},{transform:'none'}],{duration:600})}}},1000);
 /* se actualiza solo, nunca a mitad de partida */
 async function mira(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}),v=(await r.json()).v;if(v!==VER&&pant==='inicio'&&$('#panel').hidden&&!D2.activo&&sessionStorage.getItem('act')!==v){sessionStorage.setItem('act',v);location.replace('./?r='+v)}}catch(e){}}
