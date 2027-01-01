@@ -1,5 +1,5 @@
 /* JAQUEBOT · pantallas, ajustes y partida. Los modos de juego están en modos.js */
-const VER=2,URLJ='https://puntofibra.github.io/jaquebot/';
+const VER=3,URLJ='https://puntofibra.github.io/jaquebot/';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],espera=ms=>new Promise(r=>setTimeout(r,ms)),azar=l=>l[Math.random()*l.length|0];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=(n,c='ic')=>`<svg class="${c}"><use href="#i-${n}"/></svg>`,lu=p=>`img/lucas_${p}.webp`,mmss=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
@@ -14,7 +14,7 @@ const IA=(()=>{const w=new Worker('ia.js?v='+VER),q=new Map();let n=0;w.onmessag
 let P=null,pid=0,pant='inicio';
 const T=(()=>{try{return Tablero3D.crea($('#mesa'),{alTocar:(s,p,a)=>toca(s,p,a),alSoltar:(a,b,pos)=>suelta(a,b,pos),puedeArrastrar:s=>mia(s)})}catch(e){document.body.innerHTML='<p style="padding:40px;text-align:center;font-size:20px">Este navegador no puede mostrar gráficos 3D. Prueba con Chrome actualizado.</p>';throw e}})();
 const sonT=(n,k)=>{SON(n,k);if(n==='rompe')vib(k===5?[60,40,90]:45)};
-function mideHueco(){const h=$('#'+pant+' .hueco');if(h){const r=h.getBoundingClientRect();let y=r.top,a=Math.max(60,r.height);/* sitio para el rival de detrás del tablero; si no cabe, no sale */if(pant==='partida'){const hay=P&&P.rival&&!P.sinCartel&&!G.plano,cabe=a>440;T.cartel(hay&&cabe);if(hay&&cabe&&a<r.width*1.25){const m=a*.19;y+=m;a-=m}}T.hueco({x:r.left,y,w:Math.max(60,r.width),h:a})}}
+function mideHueco(){const h=$('#'+pant+' .hueco');if(h){const r=h.getBoundingClientRect();let y=r.top,a=Math.max(60,r.height);/* sitio para el rival de detrás del tablero; si no cabe, no sale */if(pant==='partida'){const hay=P&&P.rival&&!P.sinCartel&&!G.plano,cabe=a>440;T.cartel(hay&&cabe);if(hay&&cabe&&a<r.width*1.25){const m=a*.19;y+=m;a-=m}}else if(r.width>r.height*.9&&innerWidth>innerHeight){const m=a*.2;y+=m;a-=m}T.hueco({x:r.left,y,w:Math.max(60,r.width),h:a})}}
 const obs=new ResizeObserver(mideHueco);$$('.hueco').forEach(h=>obs.observe(h));addEventListener('resize',()=>{T.mide();mideHueco()});
 /* ---------- ventanas ---------- */
 let fijo=false;function abre(h,f){fijo=!!f;const p=$('#panel');p.hidden=true;p.innerHTML=h;void p.offsetWidth;p.hidden=$('#velo').hidden=false;p.scrollTop=0;p.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{SON('toca');cierra()})}
