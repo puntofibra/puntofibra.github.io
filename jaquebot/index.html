@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>JAQUEBOT · FuturMovil</title>
+<meta name="description" content="El ajedrez de Lucas: aventura en 8 mundos, rivales de 15 niveles, modo peques, desafíos y partidas online.">
+<meta name="theme-color" content="#0a1f18"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jaquebot">
+<meta property="og:type" content="website"><meta property="og:url" content="https://puntofibra.github.io/jaquebot/"><meta property="og:title" content="FuturMovil presenta JAQUEBOT"><meta property="og:description" content="El ajedrez de Lucas: aventura, rivales, modo peques, desafíos y partidas online."><meta property="og:image" content="https://puntofibra.github.io/jaquebot/og.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.avisoInst=e})</script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png">
+<link rel="stylesheet" href="estilo.css?v=1"></head><body>
+<div id="fondo" aria-hidden="true"></div><canvas id="mesa" aria-label="Tablero de ajedrez"></canvas>
+
+<main id="inicio" class="pant">
+ <header class="cab"><button id="bCuenta" class="chapa"></button><button id="bMon" class="chapa" aria-label="Colección"></button></header>
+ <h1 id="logo">JAQUEBOT<small>El ajedrez de Lucas</small></h1>
+ <div class="hueco"></div>
+ <div class="menu">
+  <button class="btn oro grande" data-m="aventura"><svg class="ic"><use href="#i-espada"/></svg><span><b>Aventura</b><small id="tAv"></small></span></button>
+  <div class="rej"><button class="btn" data-m="clasica"><svg class="ic"><use href="#i-peon"/></svg><b>Partida</b><small>Contra 15 rivales</small></button><button class="btn" data-m="online"><svg class="ic"><use href="#i-mundo"/></svg><b>Online</b><small>Reta a un amigo</small></button><button class="btn" data-m="dos"><svg class="ic"><use href="#i-dos"/></svg><b>2 jugadores</b><small>En este móvil</small></button><button class="btn" data-m="peques"><svg class="ic"><use href="#i-estrella"/></svg><b>Peques</b><small>Aprende con Lucas</small></button><button class="btn" data-m="retos"><svg class="ic"><use href="#i-diana"/></svg><b>Desafíos</b><small id="tRet"></small></button><button class="btn" data-m="ranking"><svg class="ic"><use href="#i-copa"/></svg><b>Ranking</b><small>Los 10 mejores</small></button></div>
+  <nav class="pies"><button data-a="instalar">Instalar</button><button data-a="compartir">Compartir</button><button data-a="ajustes">Ajustes</button></nav>
+ </div>
+</main>
+
+<main id="aventura" class="pant lis" hidden><header><button class="red" data-ir="inicio" aria-label="Volver"><svg><use href="#i-atras"/></svg></button><h2>Aventura</h2><span class="tot" id="avTot"></span></header><div id="avLista" class="lista"></div></main>
+<main id="peques" class="pant lis" hidden><header><button class="red" data-ir="inicio" aria-label="Volver"><svg><use href="#i-atras"/></svg></button><h2>Peques</h2><button class="red bVoz" aria-label="Voz de Lucas"><svg><use href="#i-voz"/></svg></button></header><div id="pqLista" class="lista"></div></main>
+<main id="retos" class="pant lis" hidden><header><button class="red" data-ir="inicio" aria-label="Volver"><svg><use href="#i-atras"/></svg></button><h2>Desafíos</h2></header><div id="reLista" class="lista"></div></main>
+<main id="ranking" class="pant lis" hidden><header><button class="red" data-ir="inicio" aria-label="Volver"><svg><use href="#i-atras"/></svg></button><h2>Ranking</h2></header><div class="pest" id="rkPest"><button data-c="general">Estrellas</button><button data-c="super">Supervivencia</button><button data-c="online">Online</button></div><div id="rkLista" class="lista"></div></main>
+<main id="coleccion" class="pant lis" hidden><header><button class="red" data-ir="inicio" aria-label="Volver"><svg><use href="#i-atras"/></svg></button><h2>Colección</h2><span class="tot mon" id="coMon"></span></header><div id="coLista" class="lista"></div></main>
+
+<main id="partida" class="pant" hidden>
+ <header class="cab2"><button class="red" id="bSalir" aria-label="Salir"><svg><use href="#i-atras"/></svg></button><div class="tit"><h2 id="pTit"></h2><span id="pSub"></span></div><button class="red" id="bVista" aria-label="Cambiar entre 2D y 3D">2D</button><button class="red" id="bMenu" aria-label="Más opciones"><svg><use href="#i-mas"/></svg></button></header>
+ <div class="jug" id="jRiv"></div><div class="hueco"></div><div class="jug" id="jYo"></div>
+ <aside><div class="ayuda"><img id="coach" alt="" draggable="false"><div id="bocadillo" aria-live="polite"><p id="frase"></p><div id="opc"></div></div></div>
+ <div class="herr" id="herr"></div></aside>
+</main>
+
+<div id="velo" hidden></div><section id="panel" role="dialog" aria-modal="true" hidden></section><canvas id="fx" aria-hidden="true"></canvas><div id="grito" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-atras" viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-mas" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/></g></symbol>
+<symbol id="i-voz" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16 8.500a5 5 0 0 1 0 7M18.500 6a8.500 8.500 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><path class="no" d="m16.500 9.500 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
+<symbol id="i-espada" viewBox="0 0 24 24"><path d="M3 3h4l10 10-2 2zM21 3h-4l-4 4 3.500 3.500zM7.500 12.500l4 4-1.500 1.500-1.500-1.500L5 20l-1.500-1.500L7 15l-1-1zM16.500 12.500l-1 1 2.500 2.500-1 1 3 3L21.500 18.500 18.500 15.500z" fill="currentColor"/></symbol>
+<symbol id="i-peon" viewBox="0 0 24 24"><path d="M12 2.500a4 4 0 0 1 2.600 7H16v2h-1.800c.2 3 1.200 5 3.300 6.500H19V21H5v-3h1.500c2.100-1.500 3.100-3.500 3.300-6.500H8v-2h1.400a4 4 0 0 1 2.600-7z" fill="currentColor"/></symbol>
+<symbol id="i-mundo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.200"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/></g></symbol>
+<symbol id="i-dos" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="8" cy="7.500" r="3.600"/><path d="M1.500 20c0-5 2.500-7.500 6.500-7.500s6.500 2.500 6.500 7.500z"/><circle cx="17" cy="8.500" r="2.900"/><path d="M15 12.600c4.500-1 7.500 1.400 7.500 7.400H16c0-3-.3-5.400-1-7.400z"/></g></symbol>
+<symbol id="i-estrella" viewBox="0 0 24 24"><path d="m12 2 3 6.500 7 .9-5.200 4.900 1.300 7L12 17.900l-6.100 3.400 1.300-7L2 9.400l7-.9z" fill="currentColor"/></symbol>
+<symbol id="i-diana" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.300"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></g><circle cx="12" cy="12" r="1.900" fill="currentColor"/></symbol>
+<symbol id="i-copa" viewBox="0 0 24 24"><path d="M6 3h12v2h4c0 4-2 6.500-5 6.900A6 6 0 0 1 13.200 15v3H17v3H7v-3h3.800v-3A6 6 0 0 1 7 11.900C4 11.500 2 9 2 5h4zm0 4H4.300c.3 1.400 1 2.300 2 2.700zm12 0-.3 2.700c1-.4 1.700-1.300 2-2.700z" fill="currentColor"/></symbol>
+<symbol id="i-candado" viewBox="0 0 24 24"><path d="M7 10V7.500a5 5 0 0 1 10 0V10h2v11H5V10zm2.600 0h4.800V7.500a2.400 2.400 0 0 0-4.800 0z" fill="currentColor"/></symbol>
+<symbol id="i-mon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc62e" stroke="#9a5f06" stroke-width="2"/><path d="M12 6.300a2.500 2.500 0 0 1 1.600 4.400h.9v1.400h-1.200c.1 1.800.8 3 2 3.900h.7v1.800H8V16h.7c1.200-.9 1.900-2.100 2-3.900H9.500v-1.400h.9A2.500 2.500 0 0 1 12 6.300z" fill="#9a5f06"/></symbol>
+</defs></svg>
+<script src="motor.js?v=1"></script><script src="misiones.js?v=1"></script><script src="datos.js?v=1"></script><script src="fx.js?v=1"></script><script src="sonido.js?v=1"></script><script src="qrcode.min.js"></script><script src="tablero.min.js?v=1"></script><script src="juego.js?v=1"></script><script src="modos.js?v=1"></script><script src="cuenta.js?v=1"></script><script src="voz.js?v=1"></script><script src="enlace.js?v=1"></script><script src="online.js?v=1"></script><script src="arranca.js?v=1"></script></body></html>
