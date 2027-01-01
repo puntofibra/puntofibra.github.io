@@ -1,5 +1,5 @@
 /* JAQUEBOT · pantallas, ajustes y partida. Los modos de juego están en modos.js */
-const VER=1,URLJ='https://puntofibra.github.io/jaquebot/';
+const VER=2,URLJ='https://puntofibra.github.io/jaquebot/';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],espera=ms=>new Promise(r=>setTimeout(r,ms)),azar=l=>l[Math.random()*l.length|0];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ic=(n,c='ic')=>`<svg class="${c}"><use href="#i-${n}"/></svg>`,lu=p=>`img/lucas_${p}.webp`,mmss=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');

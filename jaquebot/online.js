@@ -4,7 +4,7 @@ const D2=(()=>{
  const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
  let pc=null,L=null,yo=-1,cod='',nom=['',''],sonda=0,limite=0,rev=[false,false],turno=0,col=2,min=10,juego=null,tab=false;
  const limpio=n=>String(n||'').replace(/[<>"]/g,'').trim().slice(0,12);
- async function api(accion,d,ms=20000){if(API==='PENDIENTE')return{ok:false,error:'El online se está activando. Prueba en un rato.'};const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json();return r}catch(e){return{ok:false,error:'No hay conexión. Inténtalo otra vez.'}}finally{clearTimeout(t)}}
+ async function api(accion,d,ms=20000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json();return r}catch(e){return{ok:false,error:'No hay conexión. Inténtalo otra vez.'}}finally{clearTimeout(t)}}
  async function pide(a,d){const r=await api(a,d);if(!r.ok)throw new Error(String(r.error||'Algo ha fallado').replace(/^Error:\s*/,''));return r}
  const manda=o=>{L&&L.manda(o)};
  const hielo=()=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3500);pc.addEventListener('icegatheringstatechange',()=>{if(pc&&pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});

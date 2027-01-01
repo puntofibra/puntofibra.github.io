@@ -1,7 +1,7 @@
 /* JAQUEBOT · cuentas opcionales, progreso en la nube y ranking */
-const API='PENDIENTE',GOOGLE='454055120059-nuhaop4r62urc3u036cc3grpqo71ulg7.apps.googleusercontent.com';
+const API='https://script.google.com/macros/s/AKfycbzFrY_b-QXq2dbXWLpn-TPDYzst-cbIUBbq9qPu1IJrrisyIIj_xa_60HHORIZZHf0/exec',GOOGLE='454055120059-nuhaop4r62urc3u036cc3grpqo71ulg7.apps.googleusercontent.com';
 const C2=(()=>{
- async function llama(accion,d={},ms=30000){if(API==='PENDIENTE')throw new Error('Las cuentas se están activando. Prueba en un rato.');const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json()}catch(e){throw new Error('No hay conexión. Inténtalo otra vez.')}finally{clearTimeout(t)}if(!r.ok)throw new Error(r.error||'Algo ha fallado');return r}
+ async function llama(accion,d={},ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);let r;try{r=await(await fetch(API,{method:'POST',body:JSON.stringify({accion,...d}),signal:c.signal})).json()}catch(e){throw new Error('No hay conexión. Inténtalo otra vez.')}finally{clearTimeout(t)}if(!r.ok)throw new Error(r.error||'Algo ha fallado');return r}
  /* ---------- progreso ---------- */
  const paquete=()=>({a:G.av,p:G.pq,r:G.re,d:G.dia,s:G.sup,c:G.cla,o:G.on,m:G.mon,k:G.tiene,e:[G.piel,G.tab]});
  const maxi=(a,b)=>{for(const k in b||{})a[k]=Math.max(a[k]||0,b[k]);return a};
