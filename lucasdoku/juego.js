@@ -1,5 +1,5 @@
 /* LUCASDOKU · pantallas y partida */
-const VER='11',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const VER='12',URLJ='https://puntofibra.github.io/lucasdoku/',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let G={son:1,vib:1,tacha:0,voz:1,peq:0,tut:0,niv:{},dia:{},curso:null,cursoD:null,acum:null,skin:'lucas',skinT:0,ses:'',user:'',dob:[0,0,0],log:null};
 try{Object.assign(G,JSON.parse(localStorage.getItem('lucasdoku')||'{}'))}catch(e){}
 if(G.skin==='osito')G.skin='gatito';
@@ -73,14 +73,14 @@ const suelta1=()=>{if(P.tipo==='d'){G.cursoD=null;if(!G.dia[hoy()])G.acum={i:P.i
 function monta(){const dos=P.tipo==='2',pq=P.tipo==='k',cod=dos||pq?P.cod:P.tipo==='n'?NIVELES[P.i]:DIARIOS[P.i%DIARIOS.length];P.reg=[...cod].map(Number);P.n=Math.sqrt(cod.length);if(!pq)P.sol=new Set(Motor.soluciones(P.n,P.reg,1)[0]);
  if(P.m.length!==cod.length)P.m='.'.repeat(cod.length);P.e=[...P.m];if(pq)K.lista();/* . vacío, x tachada, a tachada sola, m error, L Lucas */
  hist=[];pistaAct=null;oc=true;U=Motor.unidades(P.n,P.reg);tema(P.tipo==='n'?P.i/20|0:pq?(P.i/10|0)*2%9:dos?4:1);
- $('.tit').hidden=dos;$('#vidas').hidden=$('.herr').hidden=dos||pq;$('.hk').hidden=!pq;if(!pq)$('#bicho').hidden=true;$('#reloj').hidden=pq;$('#celdas').classList.toggle('kk',pq);if(pq)K.voz();if(dos)VOZ.pinta();$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras [data-cara]').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
+ $('.tit').hidden=dos;$('#vidas').hidden=$('.herr').hidden=dos||pq;$('.hk').hidden=!pq;if(!pq)$('#bicho').hidden=true;$('#reloj').hidden=pq;$('#celdas').classList.toggle('kk',pq);if(pq)K.voz();if(dos)VOZ.pinta();D2.boton();$('#marcador').hidden=$('.caras').hidden=!dos;if(dos){D2.marcador();$$('.caras [data-cara]').forEach(b=>b.innerHTML=`<img src="${img(b.dataset.cara,1)}" alt="">`)}
  $('#nivTit').textContent=P.tipo==='n'||pq?'Nivel '+(P.i+1):'Reto del día';$('#reloj').textContent=mmss(P.t);vidas();$('#nPistas').textContent=P.p;
  const N=P.n;$('#celdas').style.gridTemplate=`repeat(${N},1fr)/repeat(${N},1fr)`;$('#celdas').innerHTML=P.e.map((_,k)=>`<button class="cel" data-k="${k}" tabindex="${k?-1:0}"></button>`).join('');celdas=$$('.cel');
  losas();mide();P.e.forEach((v,k)=>dibuja(k));
  const gs=$$('.losa'),orden=gs.map((g,i)=>i).sort(()=>Math.random()-.5);
  orden.forEach((g,i)=>{gs[g].animate([{transform:'translateY(-120vh) rotate(8deg)'},{transform:'none',offset:.62},{transform:'translateY(-3%)',offset:.78},{transform:'none'}],{duration:620,delay:240+i*60,fill:'backwards',easing:'ease-in'});setTimeout(()=>{if(pant==='juego')SON('losa',i)},620+i*60)});
  celdas.forEach(c=>c.animate([{opacity:0},{opacity:1}],{duration:200,delay:800+gs.length*60,fill:'backwards'}));
- coach('quieto');dice(pq?'¡Allá vamos!':dos?'¡El mismo tablero para los dos! +1 por acierto, −1 por fallo.':P.tipo==='n'&&P.i<3?['Toca una casilla para tacharla. Toca dos veces seguidas para aparcar a un '+S.personaje+'.','Un '+S.personaje+' por fila, por columna y por color. ¡Y no se pueden tocar!','Empieza por el color más pequeño: tiene menos sitios posibles.'][P.i]:P.tipo==='d'?'El reto de hoy. ¡Mismo tablero para todo el mundo!':['¿Dónde aparcamos hoy?','Busca primero el color más pequeño.','Con calma, que siempre hay una pista lógica.'][P.i%3]);
+ coach('quieto');dice(pq?'¡Allá vamos!':dos?D2.lema():P.tipo==='n'&&P.i<3?['Toca una casilla para tacharla. Toca dos veces seguidas para aparcar a un '+S.personaje+'.','Un '+S.personaje+' por fila, por columna y por color. ¡Y no se pueden tocar!','Empieza por el color más pequeño: tiene menos sitios posibles.'][P.i]:P.tipo==='d'?'El reto de hoy. ¡Mismo tablero para todo el mundo!':['¿Dónde aparcamos hoy?','Busca primero el color más pequeño.','Con calma, que siempre hay una pista lógica.'][P.i%3]);
  setTimeout(()=>{if(dos)return D2.cuenta();if(pq)return pant==='juego'&&P.tipo==='k'&&K.arranca();oc=false;if(!G.tut)como(true)},900+gs.length*60)}
 /* cada color es una sola losa con grosor, en su propia capa para que se mueva fluido */
 function losas(){const N=P.n,r=P.reg,u=100,z=5,R=(x,y,w,h,q=24)=>`M${x+q} ${y}h${w-2*q}a${q} ${q} 0 0 1 ${q} ${q}v${h-2*q}a${q} ${q} 0 0 1-${q} ${q}h-${w-2*q}a${q} ${q} 0 0 1-${q}-${q}v-${h-2*q}a${q} ${q} 0 0 1 ${q}-${q}z`;
@@ -93,7 +93,7 @@ function mide(){if(!P)return;const h=innerWidth>=innerHeight&&innerWidth>=640,a=
 addEventListener('resize',()=>pant==='juego'&&mide());
 const X=c=>`<svg class="x ${c}" viewBox="0 0 24 24"><path d="M4 4 20 20"/><path d="M20 4 4 20"/></svg>`;
 function dibuja(k,ret=0){const c=celdas[k],v=P.e[k];c.innerHTML=v==='L'?`<img src="${img('quieto',1)}" alt="">`:v==='x'?X(P.tipo==='2'&&P.q[k]!==D2.yo?'riv':''):v==='a'?X('auto'):v==='m'?X('mal'):'';
- if(P.tipo==='2'){c.classList.toggle('mio',v==='L'&&P.q[k]===D2.yo);c.classList.toggle('suyo',v==='L'&&P.q[k]!==D2.yo)}
+ if(P.tipo==='2'){c.classList.toggle('mio',v==='L'&&P.q[k]===D2.yo);c.classList.toggle('suyo',v==='L'&&P.q[k]!==D2.yo);if(v==='L')c.insertAdjacentHTML('beforeend',D2.chapa(P.q[k]))}
  if(ret)c.querySelectorAll('path').forEach((p,i)=>p.style.animationDelay=ret+i*90+'ms');
  c.setAttribute('aria-label',`Fila ${(k/P.n|0)+1}, columna ${k%P.n+1}, color ${P.reg[k]+1}, ${v==='L'?'Lucas':v==='.'?'vacía':'tachada'}`)}
 const centro=k=>{const r=celdas[k].getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r.bottom]};
@@ -104,7 +104,7 @@ let coachT;function coach(p,ms){const c=$('#coach');c.src=img(p);clearTimeout(co
 function dice(t,ap){$('#frase').textContent=t;$('#bAplica').hidden=!ap;$('#bocadillo').animate([{scale:.94},{scale:1}],{duration:220,easing:'cubic-bezier(.2,2,.4,1)'})}
 function limpiaPista(){pistaAct=null;$('#bAplica').hidden=true;celdas.forEach(c=>c.classList.remove('foco','quita'))}
 const vista=k=>puestos().some(l=>Motor.ve(P.n,P.reg,l,k));
-function tacha(k,v){if(P.tipo==='k')return false;if('Lm'.includes(P.e[k])||(P.e[k]==='x')===v)return false;if(P.e[k]==='a')return false;if(P.tipo==='2'){P.q[k]=D2.yo;D2.tacha(k,v)}hist.push([k,P.e[k]]);if(hist.length>300)hist.shift();P.e[k]=v?'x':'.';dibuja(k);SON(v?'x':'quita');return true}
+function tacha(k,v){if(P.tipo==='k')return false;if(P.tipo==='2'&&!D2.puedo())return false;if('Lm'.includes(P.e[k])||(P.e[k]==='x')===v)return false;if(P.e[k]==='a')return false;if(P.tipo==='2'){P.q[k]=D2.yo;D2.tacha(k,v)}hist.push([k,P.e[k]]);if(hist.length>300)hist.shift();P.e[k]=v?'x':'.';dibuja(k);SON(v?'x':'quita');return true}
 
 function pon(k){if(P.tipo==='k')return K.toca(k);if(oc||P.e[k]==='L')return;if(P.tipo==='2')return D2.pon(k);if(P.e[k]==='m'||vista(k)){choca(k,false);return}
  if(pistaAct)limpiaPista();if(!P.sol.has(k)){fallo(k);return}coloca(k)}
@@ -135,6 +135,7 @@ const enCelda=e=>{const r=T.getBoundingClientRect(),x=(e.clientX-r.left)/tam|0,y
 T.addEventListener('pointerdown',e=>{if(oc||D||e.button)return;const k=enCelda(e);if(k<0)return;e.preventDefault();celdas[k].focus({preventScroll:true});if(P.tipo==='k'){K.toca(k);return}const t=performance.now();
  if(ult.k===k&&t-ult.t<380){ult.k=-1;pon(k);return}ult={k,t};
  if(P.e[k]==='L'){if(S.blando){SON('boing');celdas[k].firstChild.animate([{transform:'none'},{transform:'scale(1.5,.5)'},{transform:'scale(.85,1.2)'},{transform:'scale(1.08,.94)'},{transform:'none'}],{duration:620,easing:'ease-out'})}else celdas[k].firstChild.animate([{transform:'none'},{transform:'translateY(-26%) rotate(-8deg)'},{transform:'none'}],{duration:340,easing:'ease-out'});SON('salto',puestos().indexOf(k));return}
+ if(P.tipo==='2'&&!D2.puedo())return D2.noToca();
  try{T.setPointerCapture(e.pointerId)}catch(_){}
  D={id:e.pointerId,k,v:P.e[k]==='.',mov:false};tacha(k,D.v);if('.x'.includes(P.e[k]))celdas[k].classList.add('carga');D.lar=setTimeout(()=>{celdas[k].classList.remove('carga');if(D){D=null;ult.k=-1;pon(k)}},430)});
 T.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;const k=enCelda(e);if(k<0||k===D.k)return;clearTimeout(D.lar);celdas.forEach(c=>c.classList.remove('carga'));D.k=k;D.mov=true;ult.k=-1;if((P.e[k]==='.')===D.v)tacha(k,D.v)});
@@ -185,11 +186,12 @@ function cierra(){$('#panel').hidden=$('#velo').hidden=true;enciende()}
 $('#velo').onclick=()=>{if(!fijo)cierra()};
 function mini(cs,ls,xs=[],ws=[]){let s='<svg viewBox="0 0 92 92">';cs.forEach((c,i)=>s+=`<rect x="${i%3*31+1}" y="${(i/3|0)*31+1}" width="28" height="28" rx="8" fill="${COL[c]}"/>`);[...xs,...ws].forEach(i=>s+=`<path d="M${i%3*31+10} ${(i/3|0)*31+10}l10 10m0-10-10 10" stroke="${ws.includes(i)?'#fff':'#0a2e36'}" stroke-opacity="${ws.includes(i)?1:.65}" stroke-width="3.5" stroke-linecap="round"/>`);ls.forEach(i=>s+=`<image href="${img('quieto_p')}" x="${i%3*31+2}" y="${(i/3|0)*31}" width="26" height="29"/>`);return s+'</svg>'}
 function como(primera,dos,vuelve){G.tut=1;guarda();const n=S.personaje;
- abre(`<h2>Cómo se juega</h2><div class="pest" role="tablist"><button role="tab" aria-selected="${!dos}">Un jugador</button><button role="tab" aria-selected="${!!dos}">A dobles</button></div>
- ${dos?`<div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Los dos jugáis <b>el mismo tablero a la vez</b>. Las reglas son las mismas que con un jugador.</p></div>
+ abre(`<h2>Cómo se juega</h2><div class="pest" role="tablist"><button role="tab" aria-selected="${!dos}">Un jugador</button><button role="tab" aria-selected="${!!dos}">Multijugador</button></div>
+ ${dos?`<div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>De 2 a 4 jugadores en <b>el mismo tablero</b>. Las reglas son las mismas que con un jugador.</p></div>
  <div class="regla"><div class="ptsr"><b>+1</b><b class="neg">−1</b></div><p>Quien aparca a un ${n} se lleva <b>un punto</b>. Si fallas, <b>pierdes un punto</b>, y puedes quedarte en negativo.</p></div>
- <div class="regla">${mini([5,5,5,5,5,5,5,5,5],[],[0,4],[2,6])}<p>Ves lo que tacha el otro: <b>lo tuyo en oscuro y lo suyo en blanco</b>. ¡Ojo, puede tachar mal para despistarte!</p></div>
- <p>Uno pulsa <b>A dobles › Crear partida</b> y el otro escanea el QR. Al llenar el tablero gana quien tenga más puntos. No hay pistas ni ${S.vida.varias}.</p><p>Si los dos encendéis el <b>altavoz</b>, podéis hablar mientras jugáis.</p>`:
+ <div class="regla">${mini([5,5,5,5,5,5,5,5,5],[],[0,4],[2,6])}<p>Ves lo que tachan los demás: <b>lo tuyo en oscuro y lo suyo en blanco</b>. ¡Ojo, pueden tachar mal para despistarte!</p></div>
+ <p><b>Todos a la vez</b>: sin turnos, el punto es del más rápido.<br><b>Por turnos</b>: en tu turno tacha lo que quieras. Cuando aparcas a uno, aciertes o no, le toca al siguiente. Si no lo ves claro, pulsa <b>Pasar turno</b>. Hay un tiempo por turno: si se acaba, pasa solo. La siguiente partida la empieza quien ha ganado.</p>
+ <p>Uno pulsa <b>Multijugador › Crear partida</b> y los demás escanean el QR. Al llenar el tablero gana quien tenga más puntos, y se van contando las partidas que gana cada uno. No hay pistas ni ${S.vida.varias}.</p><p>Si sois dos y los dos encendéis el <b>altavoz</b>, podéis hablar mientras jugáis.</p>`:
  `<div class="regla">${mini([5,5,5,5,5,5,5,5,5],[1],[0,2,4,7])}<p>Un solo ${n} en cada <b>fila</b> y en cada <b>columna</b>.</p></div>
  <div class="regla">${mini([0,0,3,0,3,3,8,8,3],[3],[0,1])}<p>Un solo ${n} en cada <b>color</b>.</p></div>
  <div class="regla">${mini([2,2,2,2,2,2,2,2,2],[4],[0,1,2,3,5,6,7,8])}<p>No se pueden <b>tocar</b>, ni en diagonal.</p></div>
@@ -218,7 +220,7 @@ function compartir(t){t=(typeof t==='string'?t:'¿Eres capaz de aparcar a todos 
 $$('[data-a]').forEach(b=>b.onclick=()=>{SON('toca');({instalar,compartir,ajustes})[b.dataset.a]()});
 $$('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 $('#bJugar').onclick=()=>{const c=G.curso;empieza('n',c&&c.tipo==='n'&&c.v>0?c.i:siguiente())};
-$('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras [data-cara]').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));$('#bHablar').onclick=()=>VOZ.cambia();
+$('#bDobles').onclick=()=>{SON('toca');D2.menu()};$$('.caras [data-cara]').forEach(b=>b.onclick=()=>P&&P.vivo&&D2.cara(b.dataset.cara));$('#bHablar').onclick=()=>VOZ.cambia();$('#bPasa').onclick=()=>D2.pasa();
 $('#bPeques').onclick=()=>ir('peques');$('#kJ').onclick=()=>K.seguir();$('#kAl').onclick=()=>{SON('toca');K.album()};$('#kR').onclick=()=>K.pista();$('#coach').onclick=()=>{if(P&&P.tipo==='k'&&!oc)K.repite()};$('#kN').onclick=()=>{if(!oc)K.empieza(P.i)};$$('.bVoz').forEach(b=>b.onclick=()=>K.cambiaVoz());
 $('#bDiario').onclick=()=>G.dia[hoy()]?ir('ranking',()=>C2.cual('reto')):empieza('d',numDia());
 $('#bRanking').onclick=()=>ir('ranking');$('#bLogros').onclick=()=>ir('logros');$('#bCuenta').onclick=()=>{SON('toca');G.ses?C2.perfil():C2.acceso()};$$('#rkPest button').forEach(b=>b.onclick=()=>{SON('toca');C2.cual(b.dataset.c)});

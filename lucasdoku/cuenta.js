@@ -19,7 +19,7 @@ const C2=(()=>{
   ['p10','Pulso firme','10 niveles con 3 estrellas',()=>N().filter(v=>v[0]===3).length,10],['p50','Sin un rasguño','50 niveles con 3 estrellas',()=>N().filter(v=>v[0]===3).length,50],['m1','Mundo perfecto','Las 60 estrellas de un mundo',mundoP,20],
   ['rapido','Turbo','Un nivel de 7 × 7 o mayor en menos de 30 s',()=>Object.entries(G.niv).some(([i,v])=>NIVELES[i]&&NIVELES[i].length>=49&&v[1]<30)?1:0,1],
   ['r3','Constante','3 días seguidos de reto',()=>rachas().max,3],['r7','Semana redonda','7 días seguidos de reto',()=>rachas().max,7],['r30','Imparable','30 días seguidos de reto',()=>rachas().max,30],
-  ['d1','Duelista','Gana una partida a dobles',()=>G.dob[0],1],['d10','Invencible','Gana 10 partidas a dobles',()=>G.dob[0],10]];
+  ['d1','Duelista','Gana una partida multijugador',()=>G.dob[0],1],['d10','Invencible','Gana 10 partidas multijugador',()=>G.dob[0],10]];
  const logrados=()=>LOG.filter(l=>l[3]()>=l[4]).map(l=>l[0]);
  function nuevos(){const y=logrados(),v=LOG.filter(l=>y.includes(l[0])&&!(G.log||[]).includes(l[0]));G.log=y;guarda();return v.map(l=>`<div class="nuevo">${MED}<span>Logro conseguido<b>${l[1]}</b></span></div>`).join('')}
  const MED='<svg viewBox="0 0 40 40" class="med"><path d="M12 3h16l-4 13h-8z" fill="#1fcf8b"/><circle cx="20" cy="25" r="12" fill="#ffc93c" stroke="#0b1c20" stroke-width="2.2"/><path d="m20 17.500 2.300 4.900 5.300.600-3.900 3.700 1 5.300-4.700-2.600-4.700 2.600 1-5.300-3.900-3.700 5.300-.600z" fill="#0b1c20"/></svg>';
