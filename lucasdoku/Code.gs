@@ -1,7 +1,7 @@
 /**
  * @OnlyCurrentDoc
  * LUCASDOKU · FuturMovil · API para puntofibra.github.io/lucasdoku
- * Cuentas (correo y contraseña, o Google), progreso, ranking y emparejamiento a dobles.
+ * Cuentas (correo y contraseña, o Google), progreso, ranking y emparejamiento multijugador.
  * Va dentro de la hoja «lucasdoku». Implementar > Aplicación web > Ejecutar como: Yo · Acceso: Cualquier usuario
  */
 var APP = 'LUCASDOKU', WEB = 'https://puntofibra.github.io/lucasdoku/', TZ = 'Europe/Madrid', NIVELES = 1000;
@@ -12,7 +12,7 @@ function doPost(e) {
   var r;
   try {
     var p = JSON.parse(e.postData.contents), A = { registro: registro_, entrar: entrar_, google: google_, salir: salir_, recuperar: recuperar_, restablecer: restablecer_,
-      nombre: nombre_, sync: sync_, ranking: ranking_, borrar: borrar_, salaCrear: salaCrear_, salaVer: salaVer_, salaUnir: salaUnir_ };
+      nombre: nombre_, sync: sync_, ranking: ranking_, borrar: borrar_, salaCrear: salaCrear_, salaVer: salaVer_, salaUnir: salaUnir_, salaOferta: salaOferta_, salaCerrar: salaCerrar_ };
     if (!A.hasOwnProperty(p.accion)) throw new Error('Acción desconocida');
     r = A[p.accion](p); r.ok = true;
   } catch (x) { r = { ok: false, error: String(x && x.message || x).replace(/^Error:\s*/, '') }; }
@@ -159,17 +159,44 @@ function ranking_(p) {
   return { general: f(L.G), reto: f(L.D) };
 }
 
-/* ---------- a dobles: solo guarda la invitación; la partida va directa entre los dos móviles ---------- */
-function sdp_(s) { s = String(s || ''); if (s.length < 50 || s.length > 45000) throw new Error('Datos de conexión no válidos'); return s; }
+/* ---------- multijugador: solo guarda la invitación; la partida va directa entre los móviles ----------
+   Una sala tiene hasta 3 huecos (4 jugadores con el anfitrión). Cada hueco: oferta (o), respuesta (a), nombre (g) y cuándo se ofreció (t). */
+function sdp_(s) { s = String(s || ''); if (s.length < 50 || s.length > 15000) throw new Error('Datos de conexión no válidos'); return s; }
 function cod_(c) { return 'sala_' + String(c || '').toUpperCase().replace(/[^A-Z]/g, ''); }
 function sala_(c) { var s = CacheService.getScriptCache().get(cod_(c)); if (!s) throw new Error('Esa partida no existe o ha caducado'); return JSON.parse(s); }
+function salaPon_(c, s) { CacheService.getScriptCache().put(cod_(c), JSON.stringify(s), 900); }
 function salaCrear_(p) {
-  freno_('sala', 200, 600); var s = sdp_(p.sdp), c = CacheService.getScriptCache(), abc = 'ABDEFGHJKLMNPQRSTUVWXYZ', k;
+  freno_('sala', 200, 600); var c = CacheService.getScriptCache(), abc = 'ABDEFGHJKLMNPQRSTUVWXYZ', k;
+  var o = (Array.isArray(p.sdps) ? p.sdps.slice(0, 3) : [p.sdp]).map(sdp_), ll = Utilities.getUuid();
+  if (!o.length) throw new Error('Datos de conexión no válidos');
   do { k = ''; for (var i = 0; i < 4; i++) k += abc[Math.floor(Math.random() * abc.length)]; } while (c.get(cod_(k)));
-  c.put(cod_(k), JSON.stringify({ o: s, hn: limpio_(p.nombre), a: '', gn: '' }), 900); return { code: k };
+  salaPon_(k, { hn: limpio_(p.nombre), ll: ll, o: o, a: o.map(function () { return ''; }), g: o.map(function () { return ''; }), t: o.map(function () { return 0; }) });
+  return { code: k, llave: ll };
 }
-function salaVer_(p) { var s = sala_(p.code); if (p.rol === 'host') return { a: s.a, gn: s.gn }; if (s.a) throw new Error('Esa partida ya está completa'); return { o: s.o, hn: s.hn }; }
-function salaUnir_(p) { freno_('salaU', 200, 600); var d = sdp_(p.sdp); return turno_(function () { var s = sala_(p.code); if (s.a) throw new Error('Esa partida ya está completa'); s.a = d; s.gn = limpio_(p.nombre); CacheService.getScriptCache().put(cod_(p.code), JSON.stringify(s), 900); return {}; }); }
+function salaVer_(p) {
+  if (p.rol === 'host') { var s = sala_(p.code); return { a: s.a[0], gn: s.g[0], A: s.a, GN: s.g }; }
+  return turno_(function () {
+    var s = sala_(p.code), h = -1; if (s.fin) throw new Error('Esa partida ya ha empezado');
+    s.a.forEach(function (a, i) { if (!a && (h < 0 || s.t[i] < s.t[h])) h = i; });
+    if (h < 0) throw new Error('Esa partida ya está completa');
+    s.t[h] = Date.now(); salaPon_(p.code, s); return { o: s.o[h], h: h, hn: s.hn };
+  });
+}
+function salaUnir_(p) {
+  freno_('salaU', 200, 600); var d = sdp_(p.sdp);
+  return turno_(function () {
+    var s = sala_(p.code), h = Math.floor(Number(p.h) || 0); if (s.fin) throw new Error('Esa partida ya ha empezado');
+    if (!(h >= 0 && h < s.o.length)) throw new Error('Datos de conexión no válidos');
+    if (s.a[h]) throw new Error('Hueco ocupado'); s.a[h] = d; s.g[h] = limpio_(p.nombre); salaPon_(p.code, s); return {};
+  });
+}
+function salaMia_(p) { var s = sala_(p.code); if (!s.ll || s.ll !== p.llave) throw new Error('Esa partida no es tuya'); return s; }
+/* el anfitrión vuelve a abrir un hueco cuando alguien se va o no logra entrar */
+function salaOferta_(p) {
+  freno_('salaO', 200, 600); var d = sdp_(p.sdp);
+  return turno_(function () { var s = salaMia_(p), h = Math.floor(Number(p.h)); if (!(h >= 0 && h < s.o.length)) throw new Error('Datos de conexión no válidos'); s.o[h] = d; s.a[h] = s.g[h] = ''; s.t[h] = 0; salaPon_(p.code, s); return {}; });
+}
+function salaCerrar_(p) { return turno_(function () { var s = salaMia_(p); salaPon_(p.code, { fin: 1, ll: s.ll, hn: s.hn, o: [], a: [], g: [], t: [] }); return {}; }); }
 
 /* Ejecutar una vez desde el editor: crea las hojas y pide los permisos */
 function preparar() { tabla_(); hoja_('Retos', CABR); MailApp.getRemainingDailyQuota(); UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', { muteHttpExceptions: true }); }
